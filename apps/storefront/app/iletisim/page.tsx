@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { COMPANY_ADDRESS, COMPANY_CONTACT } from "@guntan/db/content/contact";
+import Image from "next/image";
+import { ABOUT, ShopGallery } from "../../src/about";
 import { ContactForm } from "../../src/contact-form";
 import { IconPhone, IconWhatsapp } from "../../src/icons";
 import { tryGetTenant } from "../../src/tenant";
@@ -65,6 +67,11 @@ export default async function ContactPage() {
         </a>
       </div>
 
+      <figure className="contact-shop">
+        <Image src={ABOUT.photo.src} alt={ABOUT.photo.alt} width={ABOUT.photo.width} height={ABOUT.photo.height} sizes="(max-width: 900px) 100vw, 1100px" loading="lazy" />
+        <figcaption>Dükkanımız · {COMPANY_ADDRESS}</figcaption>
+      </figure>
+
       <div className="contact-grid">
         <section className="contact-panel">
           <h2>Bize yazın</h2>
@@ -100,6 +107,8 @@ export default async function ContactPage() {
           </dl>
         </section>
       </div>
+
+      <ShopGallery />
     </div>
   );
 }

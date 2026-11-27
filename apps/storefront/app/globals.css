@@ -4538,6 +4538,33 @@ label.checkout-pay-method input { grid-row: span 2; align-self: start; margin-to
 .about-value p { margin: 0 0 0.55rem; color: var(--muted-foreground); font-size: 0.92rem; line-height: 1.65; }
 .about-value p:last-child { margin-bottom: 0; }
 .about-value strong { color: var(--foreground); }
+.about-gallery {
+  display: grid;
+  grid-template-columns: 1.33fr 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+.about-gallery figure { position: relative; margin: 0; overflow: hidden; border-radius: 14px; background: #e9ebef; aspect-ratio: 3 / 4; }
+.about-gallery figure:first-child { aspect-ratio: auto; }
+.about-gallery img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about-gallery figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1.8rem 0.8rem 0.6rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 65%));
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.contact-shop { position: relative; margin: 0 0 1.25rem; overflow: hidden; border-radius: 16px; aspect-ratio: 21 / 9; background: #e9ebef; }
+.contact-shop img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; }
+.contact-shop figcaption { position: absolute; inset: auto 0 0; padding: 2rem 1rem 0.7rem; background: linear-gradient(transparent, rgb(0 0 0 / 65%)); color: #fff; font-size: 0.82rem; font-weight: 600; }
+.contact-page .about-gallery { margin-top: 1.25rem; }
+@media (max-width: 640px) {
+  .about-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-gallery figure:first-child { grid-column: 1 / -1; aspect-ratio: 4 / 3; }
+  .contact-shop { aspect-ratio: 4 / 3; }
+}
 .about-trust {
   margin-top: 1.75rem;
   padding: 1.15rem 1.25rem;

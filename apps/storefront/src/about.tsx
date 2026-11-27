@@ -25,12 +25,36 @@ export const ABOUT = {
   district: "Başakşehir",
   city: "İstanbul",
   photo: {
-    src: "/about/aktan-oto-yedek-parca-ikitelli-basaksehir.webp",
-    width: 768,
-    height: 576,
+    src: "/about/aktan-oto-yedek-parca-magaza-ikitelli.webp",
+    width: 1200,
+    height: 900,
     alt: "Aktan Oto Yedek Parça dükkanı – Bağcılar Güngören Sanayi Sitesi 15. Blok No: 49, İkitelli / İstanbul",
   },
 } as const;
+
+export const ABOUT_GALLERY = [
+  {
+    src: "/about/aktan-oto-yedek-parca-depo-yag-rulman.webp",
+    width: 1200,
+    height: 900,
+    alt: "Aktan Oto Yedek Parça deposu – motor yağı, rulman ve filtre rafları, İkitelli / İstanbul",
+    caption: "Yağ, rulman ve filtre rafları",
+  },
+  {
+    src: "/about/aktan-oto-yedek-parca-depo-kayis-reyonu.webp",
+    width: 900,
+    height: 1200,
+    alt: "Aktan Oto Yedek Parça deposu – V kayışı ve triger kayışı reyonu",
+    caption: "Kayış reyonu",
+  },
+  {
+    src: "/about/aktan-oto-yedek-parca-depo-koridor.webp",
+    width: 900,
+    height: 1200,
+    alt: "Aktan Oto Yedek Parça deposu – stok koridoru ve raflardaki yedek parça kolileri",
+    caption: "Stok koridoru",
+  },
+] as const;
 
 export function aboutMeta(siteName: string) {
   return {
@@ -141,6 +165,26 @@ function ShopPhoto({ priority = false }: { priority?: boolean }) {
       </span>
       <figcaption>Dükkanımız · Bağcılar Güngören Sanayi Sitesi, {ABOUT.city}</figcaption>
     </figure>
+  );
+}
+
+export function ShopGallery({ heading = "Depomuzdan kareler" }: { heading?: string }) {
+  return (
+    <section className="about-gallery" aria-label={heading}>
+      {ABOUT_GALLERY.map((g) => (
+        <figure key={g.src}>
+          <Image
+            src={g.src}
+            alt={g.alt}
+            width={g.width}
+            height={g.height}
+            sizes="(max-width: 900px) 50vw, 360px"
+            loading="lazy"
+          />
+          <figcaption>{g.caption}</figcaption>
+        </figure>
+      ))}
+    </section>
   );
 }
 
@@ -264,6 +308,8 @@ export function AboutPage({ tenant, extra }: { tenant: TenantPublicConfig; extra
           </section>
         ))}
       </div>
+
+      <ShopGallery heading="Depomuzdan kareler" />
 
       <section className="about-trust" aria-labelledby="about-trust-title">
         <h2 id="about-trust-title">Neden gönül rahatlığıyla alışveriş yapabilirsiniz?</h2>
