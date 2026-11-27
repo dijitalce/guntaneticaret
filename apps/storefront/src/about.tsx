@@ -34,6 +34,13 @@ export const ABOUT = {
 
 export const ABOUT_GALLERY = [
   {
+    src: "/about/aktan-oto-yedek-parca-dis-cephe.webp",
+    width: 900,
+    height: 1144,
+    alt: "Aktan Oto Yedek Parça dükkanı dış cephe – İkitelli Bağcılar Güngören Sanayi Sitesi, İstanbul",
+    caption: "Dükkanımızın girişi",
+  },
+  {
     src: "/about/aktan-oto-yedek-parca-depo-yag-rulman.webp",
     width: 1200,
     height: 900,
@@ -169,7 +176,7 @@ function ShopPhoto({ priority = false }: { priority?: boolean }) {
       <ul className="about-thumbs">
         {ABOUT_GALLERY.map((g) => (
           <li key={g.src}>
-            <Image src={g.src} alt={g.alt} width={g.width} height={g.height} sizes="(max-width: 900px) 33vw, 185px" loading={priority ? "eager" : "lazy"} />
+            <Image src={g.src} alt={g.alt} width={g.width} height={g.height} sizes="(max-width: 900px) 25vw, 140px" loading={priority ? "eager" : "lazy"} />
             <span>{g.caption}</span>
           </li>
         ))}
