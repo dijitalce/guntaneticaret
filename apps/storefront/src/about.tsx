@@ -150,21 +150,31 @@ function telHref(phone: string) {
 
 function ShopPhoto({ priority = false }: { priority?: boolean }) {
   return (
-    <figure className="about-photo">
-      <Image
-        src={ABOUT.photo.src}
-        alt={ABOUT.photo.alt}
-        width={ABOUT.photo.width}
-        height={ABOUT.photo.height}
-        sizes="(max-width: 900px) 100vw, 560px"
-        loading={priority ? "eager" : "lazy"}
-      />
-      <span className="about-photo-badge">
-        <b>{ABOUT.years}+</b>
-        <span>yıldır<br />sektörde</span>
-      </span>
-      <figcaption>Dükkanımız · Bağcılar Güngören Sanayi Sitesi, {ABOUT.city}</figcaption>
-    </figure>
+    <div className="about-photos">
+      <figure className="about-photo">
+        <Image
+          src={ABOUT.photo.src}
+          alt={ABOUT.photo.alt}
+          width={ABOUT.photo.width}
+          height={ABOUT.photo.height}
+          sizes="(max-width: 900px) 100vw, 560px"
+          loading={priority ? "eager" : "lazy"}
+        />
+        <span className="about-photo-badge">
+          <b>{ABOUT.years}+</b>
+          <span>yıldır<br />sektörde</span>
+        </span>
+        <figcaption>Dükkanımız · Bağcılar Güngören Sanayi Sitesi, {ABOUT.city}</figcaption>
+      </figure>
+      <ul className="about-thumbs">
+        {ABOUT_GALLERY.map((g) => (
+          <li key={g.src}>
+            <Image src={g.src} alt={g.alt} width={g.width} height={g.height} sizes="(max-width: 900px) 33vw, 185px" loading={priority ? "eager" : "lazy"} />
+            <span>{g.caption}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -308,8 +318,6 @@ export function AboutPage({ tenant, extra }: { tenant: TenantPublicConfig; extra
           </section>
         ))}
       </div>
-
-      <ShopGallery heading="Depomuzdan kareler" />
 
       <section className="about-trust" aria-labelledby="about-trust-title">
         <h2 id="about-trust-title">Neden gönül rahatlığıyla alışveriş yapabilirsiniz?</h2>

@@ -7,7 +7,7 @@ import { HomeSlider } from "../src/home-slider";
 import { VehicleNav } from "../src/vehicle-nav";
 import { HomeRail } from "../src/home-rail";
 import { PartIcon, partKind } from "../src/part-icons";
-import { HomeAbout, ShopGallery, autoPartsStoreJsonLd } from "../src/about";
+import { HomeAbout, autoPartsStoreJsonLd } from "../src/about";
 import { BrandMark } from "../src/brand-mark";
 import { sentenceCaseTr } from "../src/format";
 import { homeSeo } from "../src/home-seo";
@@ -193,7 +193,6 @@ export default async function HomePage() {
       </div>
 
       <HomeAbout tenant={tenant} />
-      <ShopGallery />
 
       <section className="seo-block">
         <h2>{copy.heading}</h2>
