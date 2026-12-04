@@ -24,7 +24,8 @@ export function ensureAppSettingsTable(): Promise<void> {
 export async function getAppSetting<T>(key: string): Promise<{ value: T; updatedAt: Date } | null> {
   await ensureAppSettingsTable();
   const [rows] = (await db.execute(
-    sql`select setting_value, updated_at from app_settings where setting_key = ${key} limit 1`,
+    // Canlı tabloda setting_key benzersiz olmayabilir (eski kurulum); her zaman en yeni satır okunur.
+    sql`select setting_value, updated_at from app_settings where setting_key = ${key} order by updated_at desc limit 1`,
   )) as unknown as [{ setting_value: string; updated_at: Date | string }[]];
   const row = rows[0];
   if (!row) return null;
@@ -35,11 +36,23 @@ export async function getAppSetting<T>(key: string): Promise<{ value: T; updated
   }
 }
 
+/**
+ * Önce mevcut satır(lar) güncellenir, yoksa eklenir. Birincil anahtarı olmayan eski tablolarda
+ * `on duplicate key update` her seferinde yeni satır eklediği için kullanılmaz.
+ */
 export async function setAppSetting(key: string, value: unknown): Promise<void> {
   await ensureAppSettingsTable();
   const json = JSON.stringify(value);
+  const [res] = (await db.execute(
+    sql`update app_settings set setting_value = ${json}, updated_at = current_timestamp where setting_key = ${key}`,
+  )) as unknown as [{ affectedRows?: number }];
+  if ((res?.affectedRows ?? 0) > 0) return;
+  const [rows] = (await db.execute(
+    sql`select 1 as found from app_settings where setting_key = ${key} limit 1`,
+  )) as unknown as [unknown[]];
+  if (rows.length > 0) return;
   await db.execute(
     sql`insert into app_settings (setting_key, setting_value) values (${key}, ${json})
-        on duplicate key update setting_value = values(setting_value)`,
+        on duplicate key update setting_value = values(setting_value), updated_at = current_timestamp`,
   );
 }
