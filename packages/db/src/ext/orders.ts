@@ -44,7 +44,11 @@ export async function addOrderEvent(input: {
 
 /** Sipariş akışını bozmamak için hata yutulur. */
 export function addOrderEventSafe(input: Parameters<typeof addOrderEvent>[0]) {
-  return addOrderEvent(input).catch(() => undefined);
+  return addOrderEvent(input).catch((err) => {
+    // Drizzle hatasında asıl MySQL mesajı cause içindedir.
+    const cause = (err as { cause?: { message?: string } }).cause?.message;
+    console.error("[order_events] kayıt yazılamadı", { orderId: input.orderId, title: input.title, error: cause ?? String(err) });
+  });
 }
 
 export async function listOrderEvents(orderId: string): Promise<OrderEvent[]> {

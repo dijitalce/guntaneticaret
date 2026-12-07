@@ -76,6 +76,18 @@ export function toKurus(amount: number | string): string {
   return String(Math.round(n * 100));
 }
 
+/**
+ * Garanti aynı sipariş numarasıyla ikinci denemeyi reddeder: ilk deneme sipariş numarasıyla,
+ * sonrakiler "GNT-XXXX-2", "GNT-XXXX-3" diye gider.
+ */
+export function cardAttemptOrderId(orderNo: string, attempt: number): string {
+  return attempt > 1 ? `${orderNo}-${attempt}` : orderNo;
+}
+
+export function orderNoFromBankOrderId(bankOrderId: string): string {
+  return /^(GNT-[A-Z0-9]+)-\d+$/.exec(bankOrderId)?.[1] ?? bankOrderId;
+}
+
 /** Vade farkı eklenmiş, kuruşa yuvarlanmış tutar. */
 export function amountWithInstallment(total: number, count: number, config: Pick<GarantiConfig, "installments">): number {
   if (count <= 1) return Math.round(total * 100) / 100;

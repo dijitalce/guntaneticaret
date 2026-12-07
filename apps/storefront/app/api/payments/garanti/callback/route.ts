@@ -39,9 +39,11 @@ export async function POST(request: Request) {
   }
 
   const payment = { amountKurus: result.amountKurus, authCode: result.authCode, hostRef: result.hostRef };
+  // Banka numarası tekrar denemede "-2" eki taşır; başarı sayfasına asıl sipariş numarası gider.
+  let orderNo = result.orderId;
   try {
     if (linkCode) await confirmPaymentLink(result.orderId, payment);
-    else await confirmCardPayment(result.orderId, payment);
+    else orderNo = (await confirmCardPayment(result.orderId, payment)).order.orderNo;
   } catch (err) {
     console.error("[garanti] onaylı ödeme kayda işlenemedi", {
       orderId: result.orderId,
@@ -61,6 +63,6 @@ export async function POST(request: Request) {
     return NextResponse.redirect(ok, 303);
   }
   const ok = publicRedirect("/odeme/basarili", request);
-  ok.searchParams.set("order", result.orderId);
+  ok.searchParams.set("order", orderNo);
   return NextResponse.redirect(ok, 303);
 }

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   amountWithInstallment,
   buildOosPayForm,
+  cardAttemptOrderId,
+  orderNoFromBankOrderId,
   garantiConfigFromEnv,
   installmentOptions,
   parseCallback,
@@ -130,5 +132,15 @@ describe("garanti", () => {
         GARANTI_STORE_KEY: "k",
       })?.mode,
     ).toBe("TEST");
+  });
+});
+
+describe("kart deneme numarası", () => {
+  it("ilk deneme sipariş numarası, sonrakiler ekli; geri çözülür", () => {
+    expect(cardAttemptOrderId("GNT-MXCZE9OK", 1)).toBe("GNT-MXCZE9OK");
+    expect(cardAttemptOrderId("GNT-MXCZE9OK", 3)).toBe("GNT-MXCZE9OK-3");
+    expect(orderNoFromBankOrderId("GNT-MXCZE9OK-3")).toBe("GNT-MXCZE9OK");
+    expect(orderNoFromBankOrderId("GNT-MXCZE9OK")).toBe("GNT-MXCZE9OK");
+    expect(orderNoFromBankOrderId("TH-ABC123-2")).toBe("TH-ABC123-2");
   });
 });

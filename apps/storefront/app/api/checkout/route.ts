@@ -97,7 +97,7 @@ export async function POST(request: Request) {
   if (payByCard && garanti) {
     const callback = publicRedirect("/api/payments/garanti/callback", request).toString();
     const { action, fields } = buildOosPayForm(garanti, {
-      orderId: result.order.orderNo,
+      orderId: result.bankOrderId,
       amount: Number(result.order.grandTotal),
       installment: installments,
       email: result.order.email,

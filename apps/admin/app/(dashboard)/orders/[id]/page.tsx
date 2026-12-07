@@ -193,7 +193,7 @@ export default async function OrderDetailPage({
                 {isCard ? (
                   <>
                     <h3>Kart ödemesi bekleniyor</h3>
-                    <p>Bankadan onay gelince sipariş otomatik olarak “Ödendi” olur. 30 dakika içinde tamamlanmazsa iptal edilir.</p>
+                    <p>Bankadan onay gelince sipariş otomatik olarak “Ödendi” olur. 60 dakika içinde tamamlanmazsa iptal edilir.</p>
                   </>
                 ) : (
                   <>

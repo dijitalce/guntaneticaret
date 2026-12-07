@@ -17,13 +17,22 @@ import {
   attachOrderAttribution,
   evaluateCoupon,
   getCustomerMeta,
+  getOrderTags,
   getPaymentSettings,
   markCouponUsed,
   notifyOrder,
   notifyOrderInBackground,
   sendServerPurchaseInBackground,
+  setOrderTags,
 } from "@guntan/db";
-import { amountWithInstallment, garantiConfigFromEnv, getPaymentProvider, type GarantiConfig } from "@guntan/payments";
+import {
+  amountWithInstallment,
+  cardAttemptOrderId,
+  garantiConfigFromEnv,
+  getPaymentProvider,
+  orderNoFromBankOrderId,
+  type GarantiConfig,
+} from "@guntan/payments";
 import {
   arasConfigFromEnv,
   createArasOrder,
@@ -498,11 +507,16 @@ export async function checkout(input: CheckoutInput) {
   if (input.card) {
     const existing = await findPendingCardOrderForCart(input.tenantId, input.cartId);
     if (existing) {
-      const address = buildShippingAddress(input, {
-        installments,
-        installmentFee: (grand - baseTotal).toFixed(2),
-        couponId,
-      });
+      const attempt = Number(existing.shippingAddress?.cardAttempt ?? "1") + 1;
+      const bankOrderId = cardAttemptOrderId(existing.orderNo, attempt);
+      const address = {
+        ...buildShippingAddress(input, {
+          installments,
+          installmentFee: (grand - baseTotal).toFixed(2),
+          couponId,
+        }),
+        cardAttempt: String(attempt),
+      };
       await replaceOrderItems(existing.id, view.items, { releaseOld: true });
       await db
         .update(orders)
@@ -518,12 +532,13 @@ export async function checkout(input: CheckoutInput) {
           grandTotal: grand.toFixed(2),
           couponCode,
           notes: input.notes?.trim() || null,
-          updatedAt: new Date(),
+          // DB saati: süre dolumu now() ile karşılaştırılır; JS saati (UTC) sunucu saat dilimine göre siparişi eskimiş gösterebilir.
+          updatedAt: sql`now()`,
         })
         .where(eq(orders.id, existing.id));
       await db
         .update(payments)
-        .set({ amount: grand.toFixed(2), status: PAYMENT_STATUS.AWAITING, providerRef: existing.orderNo })
+        .set({ amount: grand.toFixed(2), status: PAYMENT_STATUS.AWAITING, providerRef: bankOrderId })
         .where(and(eq(payments.orderId, existing.id), eq(payments.method, PAYMENT_METHOD.CREDIT_CARD)));
       await addOrderEventSafe({
         orderId: existing.id,
@@ -533,7 +548,7 @@ export async function checkout(input: CheckoutInput) {
         actor: "Müşteri",
       });
       const [savedOrder] = await db.select().from(orders).where(eq(orders.id, existing.id)).limit(1);
-      return { order: savedOrder!, intent: null };
+      return { order: savedOrder!, intent: null, bankOrderId };
     }
   }
 
@@ -590,7 +605,7 @@ export async function checkout(input: CheckoutInput) {
 
   if (input.card) {
     const [savedOrder] = await db.select().from(orders).where(eq(orders.id, order.id)).limit(1);
-    return { order: savedOrder!, intent: null };
+    return { order: savedOrder!, intent: null, bankOrderId: orderNo };
   }
 
   const accounts = await db
@@ -608,7 +623,7 @@ export async function checkout(input: CheckoutInput) {
   const [savedOrder] = await db.select().from(orders).where(eq(orders.id, order.id)).limit(1);
   notifyOrderInBackground(order.id, "order_created_bank");
   sendServerPurchaseInBackground(order.id);
-  return { order: savedOrder!, intent };
+  return { order: savedOrder!, intent, bankOrderId: orderNo };
 }
 
 export async function confirmBankTransfer(orderId: string, actor?: string) {
@@ -635,6 +650,11 @@ export async function cancelOrder(orderId: string, opts: { actor?: string; reaso
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId)).limit(1);
   const wasPaid = order?.status === ORDER_STATUS.PAID || order?.status === ORDER_STATUS.PREPARING;
   if (!order || (order.status !== ORDER_STATUS.PENDING_PAYMENT && !wasPaid)) throw new Error("Sipariş iptal edilemez.");
+  const [res] = await db
+    .update(orders)
+    .set({ status: ORDER_STATUS.CANCELLED })
+    .where(and(eq(orders.id, orderId), eq(orders.status, order.status)));
+  if ((res as { affectedRows?: number }).affectedRows !== 1) throw new Error("Sipariş iptal edilemez.");
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
   for (const item of items) {
     await db
@@ -646,7 +666,6 @@ export async function cancelOrder(orderId: string, opts: { actor?: string; reaso
       )
       .where(eq(products.id, item.productId));
   }
-  await db.update(orders).set({ status: ORDER_STATUS.CANCELLED }).where(eq(orders.id, orderId));
   if (!wasPaid) await db.update(payments).set({ status: PAYMENT_STATUS.CANCELLED }).where(eq(payments.orderId, orderId));
   const body = [opts.reason, wasPaid ? "Ödeme alınmıştı: tutarın müşteriye iadesini banka üzerinden yapmayı unutmayın. Stok geri eklendi." : null]
     .filter(Boolean)
@@ -687,30 +706,53 @@ async function getCardOrder(orderNo: string) {
   return payment ? { order, payment } : null;
 }
 
+/** Elle bakılması gereken ödeme durumu: sipariş etiketi + geçmiş + sunucu günlüğü. */
+async function flagPayment(orderId: string, tag: string, body: string) {
+  console.error(`[odeme] ${tag}`, { orderId, body });
+  await addOrderEventSafe({ orderId, kind: "payment", title: tag, body, actor: "Garanti BBVA" });
+  try {
+    await setOrderTags(orderId, [...(await getOrderTags(orderId)), tag]);
+  } catch (err) {
+    console.error("[odeme] sipariş etiketi yazılamadı", { orderId, error: err instanceof Error ? err.message : String(err) });
+  }
+}
+
 /**
  * Banka onayını siparişe işler. Aynı cevap iki kez gelirse ikinci çağrı stok düşmez.
+ * Onay geldiyse para çekilmiştir: sipariş bu arada iptal edilmiş olsa da ödendi yapılır.
  * Tutar kuruş cinsinden bankadan gelen değerdir; kayıttakiyle eşleşmezse reddedilir.
  */
 export async function confirmCardPayment(
-  orderNo: string,
+  bankOrderId: string,
   input: { amountKurus: string; authCode?: string; hostRef?: string },
 ): Promise<{ order: typeof orders.$inferSelect; alreadyPaid: boolean }> {
-  const found = await getCardOrder(orderNo);
+  const found = await getCardOrder(orderNoFromBankOrderId(bankOrderId));
   if (!found) throw new Error("Sipariş bulunamadı.");
   const { order, payment } = found;
-  if (order.status !== ORDER_STATUS.PENDING_PAYMENT) {
-    if (payment.status === PAYMENT_STATUS.CONFIRMED) return { order, alreadyPaid: true };
-    throw new Error("Sipariş ödeme beklemiyor.");
+  const ref = [input.hostRef, input.authCode].filter(Boolean).join("/");
+  const providerRef = ref ? `${bankOrderId}:${ref}`.slice(0, 255) : bankOrderId;
+  const paidText = `Banka sipariş no: ${bankOrderId} · Çekilen: ${(Number(input.amountKurus) / 100).toFixed(2)} TL${ref ? ` · Referans: ${ref}` : ""}`;
+
+  if (payment.status === PAYMENT_STATUS.CONFIRMED) {
+    if ((payment.providerRef ?? "").split(":")[0] !== bankOrderId) {
+      await flagPayment(order.id, "Çift çekim olabilir", paidText);
+    }
+    return { order, alreadyPaid: true };
   }
+  if (order.status === ORDER_STATUS.PAID) return { order, alreadyPaid: true };
+  const wasCancelled = order.status === ORDER_STATUS.CANCELLED;
+  if (!wasCancelled && order.status !== ORDER_STATUS.PENDING_PAYMENT) throw new Error("Sipariş ödeme beklemiyor.");
   if (String(Math.round(Number(payment.amount) * 100)) !== input.amountKurus) {
+    await flagPayment(order.id, "Banka onayı var, tutar farklı", paidText);
     throw new Error("Ödenen tutar sipariş tutarıyla eşleşmiyor.");
   }
 
   const [res] = await db
     .update(orders)
     .set({ status: ORDER_STATUS.PAID, updatedAt: new Date() })
-    .where(and(eq(orders.id, order.id), eq(orders.status, ORDER_STATUS.PENDING_PAYMENT)));
-  if ((res as { affectedRows?: number }).affectedRows !== 1) return { order, alreadyPaid: true };
+    .where(and(eq(orders.id, order.id), eq(orders.status, order.status)));
+  // Durum bu arada değişti (ör. süre dolumu iptal etti): güncel durumla baştan değerlendir.
+  if ((res as { affectedRows?: number }).affectedRows !== 1) return confirmCardPayment(bankOrderId, input);
 
   const items = await db.select().from(orderItems).where(eq(orderItems.orderId, order.id));
   for (const item of items) {
@@ -718,14 +760,14 @@ export async function confirmCardPayment(
       .update(products)
       .set({
         stockQty: sql`greatest(${products.stockQty} - ${item.qty}, 0)`,
-        reservedQty: sql`greatest(${products.reservedQty} - ${item.qty}, 0)`,
+        // İptalde rezervasyon zaten bırakıldı.
+        ...(wasCancelled ? {} : { reservedQty: sql`greatest(${products.reservedQty} - ${item.qty}, 0)` }),
       })
       .where(eq(products.id, item.productId));
   }
-  const ref = [input.hostRef, input.authCode].filter(Boolean).join("/");
   await db
     .update(payments)
-    .set({ status: PAYMENT_STATUS.CONFIRMED, providerRef: ref ? `${orderNo}:${ref}`.slice(0, 255) : payment.providerRef })
+    .set({ status: PAYMENT_STATUS.CONFIRMED, providerRef })
     .where(eq(payments.id, payment.id));
 
   const cartId = order.shippingAddress?.cartId;
@@ -733,20 +775,21 @@ export async function confirmCardPayment(
   const couponId = order.shippingAddress?.couponId;
   if (couponId) await markCouponUsed(couponId).catch(() => undefined);
   await addOrderEventSafe({ orderId: order.id, kind: "payment", title: "Kart ödemesi onaylandı", body: ref ? `Banka referansı: ${ref}` : null, actor: "Garanti BBVA" });
+  if (wasCancelled) await flagPayment(order.id, "İptalden sonra ödendi", paidText);
   notifyOrderInBackground(order.id, "order_created");
   sendServerPurchaseInBackground(order.id);
-  return { order, alreadyPaid: false };
+  return { order: { ...order, status: ORDER_STATUS.PAID }, alreadyPaid: false };
 }
 
 /**
  * Başarısız 3D/provizyon: siparişi İptal etme — pending kalsın, müşteri aynı siparişle tekrar denesin.
  * Eski davranış her denemede yeni sipariş + İptal kaydı üretiyordu (admin’de İptal→Ödendi çiftleri).
  */
-export async function failCardPayment(orderNo: string, bank?: { reason: string; detail: string }) {
-  const found = await getCardOrder(orderNo);
+export async function failCardPayment(bankOrderId: string, bank?: { reason: string; detail: string }) {
+  const found = await getCardOrder(orderNoFromBankOrderId(bankOrderId));
   if (!found || found.order.status !== ORDER_STATUS.PENDING_PAYMENT) return;
   const why = bank ? `${bank.reason} (${bank.detail})` : "Banka onayı alınamadı";
-  await db.update(orders).set({ updatedAt: new Date() }).where(eq(orders.id, found.order.id));
+  await db.update(orders).set({ updatedAt: sql`now()` }).where(eq(orders.id, found.order.id));
   await addOrderEventSafe({
     orderId: found.order.id,
     kind: "payment",
