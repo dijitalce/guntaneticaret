@@ -1216,6 +1216,24 @@ export function searchTokens(q: string): string[] {
     .slice(0, 6);
 }
 
+/**
+ * Aranan metinden OEM anahtarları: tamamı ve parçaları. Tedarikçi ekranlarında "31690986-32296297"
+ * gibi birden fazla numara tireyle yan yana yazılır; veritabanında ayrı satırlardır. Tireyle bölme yalnızca
+ * her parça en az 5 karakterse yapılır ("1K0-615-301" bölünmez).
+ */
+export function oemSearchKeys(query: string): string[] {
+  const norm = (v: string) => v.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const keys = new Set<string>();
+  const whole = norm(query);
+  if (whole.length >= 5) keys.add(whole);
+  for (const chunk of query.split(/[\s,;/|]+/)) {
+    if (norm(chunk).length >= 5) keys.add(norm(chunk));
+    const parts = chunk.split("-").map((x) => x.trim()).filter(Boolean);
+    if (parts.length > 1 && parts.every((x) => norm(x).length >= 5)) for (const x of parts) keys.add(norm(x));
+  }
+  return [...keys].slice(0, 8);
+}
+
 const CONSONANT_END = /[bcçdfgğhjklmnprsştvyzqwx]$/;
 
 /**
@@ -1428,9 +1446,14 @@ async function searchCatalogFulltext(tenantId: string, query: string, limit: num
   if (!query.includes(" ") && query.length >= 3) {
     jobs.push(collect(`select id from products where sku = ? or sku like ? limit 50`, [query, `${escapeLike(query)}%`]));
   }
-  const oemNorm = query.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
-  if (oemNorm.length >= 5) {
-    jobs.push(collect(`select product_id from product_oems where normalized = ? limit 50`, [oemNorm]));
+  const oemKeys = oemSearchKeys(query);
+  if (oemKeys.length > 0) {
+    jobs.push(
+      collect(
+        `select product_id from product_oems where normalized in (${oemKeys.map(() => "?").join(", ")}) limit 50`,
+        oemKeys,
+      ),
+    );
   }
 
   await Promise.all(jobs);
@@ -1475,13 +1498,13 @@ async function buildCatalogSearch(tenantId: string, query: string, limit: number
     tenantSeesAllCatalog(tenantId),
     Promise.all(tokens.map((t) => entityIdsForToken(t))),
   ]);
-  const oemNorm = query.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+  const oemKeys = oemSearchKeys(query);
   const matchOem =
-    oemNorm.length >= 5
+    oemKeys.length > 0
       ? sql`exists (
           select 1 from product_oems po
           where po.product_id = ${products.id}
-            and po.normalized = ${oemNorm}
+            and po.normalized in (${sql.join(oemKeys.map((k) => sql`${k}`), sql`, `)})
         )`
       : sql`false`;
 

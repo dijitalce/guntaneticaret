@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCardFitments, productImageUrl, stemToken } from "./index";
+import { formatCardFitments, oemSearchKeys, productImageUrl, stemToken } from "./index";
 
 describe("stemToken", () => {
   it("strips common Turkish suffixes", () => {
@@ -57,5 +57,18 @@ describe("formatCardFitments", () => {
     );
     expect(items.map((i) => i.label)).toEqual(["Toyota Hilux", "Honda Civic", "Mazda 3"]);
     expect(extra).toBe(1);
+  });
+});
+
+describe("oemSearchKeys", () => {
+  it("splits dash-joined OEM pairs and keeps the whole", () => {
+    expect(oemSearchKeys("31690986-32296297")).toEqual(["3169098632296297", "31690986", "32296297"]);
+  });
+  it("does not split short dashed segments", () => {
+    expect(oemSearchKeys("1K0-615-301")).toEqual(["1K0615301"]);
+  });
+  it("handles a single number and ignores short words", () => {
+    expect(oemSearchKeys("32296297")).toEqual(["32296297"]);
+    expect(oemSearchKeys("fren")).toEqual([]);
   });
 });
