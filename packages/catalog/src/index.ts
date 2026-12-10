@@ -24,6 +24,7 @@ import {
   type BrandFacetSnapshot,
   type CategoryFacetSnapshot,
 } from "@guntan/db";
+import { runSearchAttempts, type SearchAttempt } from "./search-attempt";
 import { LISTING_PAGE_SIZE, LISTING_SORT, type ListingSort } from "@guntan/types";
 
 export { compileVisibility };
@@ -1374,32 +1375,34 @@ export async function searchCatalog(tenantId: string, q: string, limit = 8): Pro
   if (cached && Date.now() - cached.at < SEARCH_CACHE_TTL_MS) return cached.hits;
   const pending = searchInFlight.get(key);
   if (pending) return pending;
-  const run = withSearchSlot(async () => {
+  const run = withSearchSlot(async (): Promise<SearchAttempt<CatalogSearchHit>> => {
     if (Date.now() >= fulltextUnavailableUntil) {
       try {
-        return await searchCatalogFulltext(tenantId, query, limit);
+        return await runSearchAttempts(() => searchCatalogFulltext(tenantId, query, limit));
       } catch (err) {
         const errno = (err as { errno?: number }).errno;
-        // 1969: süre doldu. 1146: tablo yok, 1191: tam metin indeksi yok → eski taramaya düş.
-        if (errno === 1969) return [];
+        // 1146: tablo yok, 1191: tam metin indeksi yok → eski taramaya düş.
         if (errno !== 1146 && errno !== 1191) throw err;
         fulltextUnavailableUntil = Date.now() + 10 * 60_000;
       }
     }
     const built = await buildCatalogSearch(tenantId, query, limit);
-    if (!built) return [];
+    if (!built) return { hits: [], partial: false };
     const { sql: text, params } = built.select.toSQL();
     try {
-      return mapSearchRows(await timedRows(text, params, LEGACY_SEARCH_TIMEOUT_S));
+      return { hits: mapSearchRows(await timedRows(text, params, LEGACY_SEARCH_TIMEOUT_S)), partial: false };
     } catch (err) {
-      // Süre dolan arama boş döner; önbelleğe yazılır ki aynı arama tekrar yüklenmesin.
       if ((err as { errno?: number }).errno !== 1969) throw err;
-      return [];
+      // Eski tarama pahalı: boş sonuç saklanır ki aynı arama tekrar tekrar yüklenmesin.
+      return { hits: [], partial: false };
     }
   })
-    .then((hits) => {
-      if (searchCache.size >= SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value!);
-      searchCache.set(key, { at: Date.now(), hits });
+    .then(({ hits, partial }) => {
+      // Süreye takılmış (eksik) sonuç saklanmaz; yoksa 10 dakika "sonuç yok" görünür.
+      if (!partial) {
+        if (searchCache.size >= SEARCH_CACHE_MAX) searchCache.delete(searchCache.keys().next().value!);
+        searchCache.set(key, { at: Date.now(), hits });
+      }
       return hits;
     })
     .finally(() => searchInFlight.delete(key));
@@ -1430,14 +1433,25 @@ function fulltextExpr(terms: string[]): string {
     .join(" ");
 }
 
-async function searchCatalogFulltext(tenantId: string, query: string, limit: number): Promise<CatalogSearchHit[]> {
+async function searchCatalogFulltext(tenantId: string, query: string, limit: number): Promise<SearchAttempt<CatalogSearchHit>> {
   const tokens = searchTokens(query);
-  if (tokens.length === 0) return [];
+  if (tokens.length === 0) return { hits: [], partial: false };
   const terms = tokens.map(fulltextTerm);
   const [seesAll, entityIds] = await Promise.all([tenantSeesAllCatalog(tenantId), Promise.all(tokens.map((t) => entityIdsForToken(t)))]);
   const ids = new Set<string>();
+  let partial = false;
+  /** Süre dolan sorgu (errno 1969) diğerlerinin bulduklarını silmez. */
+  const withinTime = async (text: string, params: unknown[]) => {
+    try {
+      return await timedRows(text, params, SEARCH_TIMEOUT_S);
+    } catch (err) {
+      if ((err as { errno?: number }).errno !== 1969) throw err;
+      partial = true;
+      return [];
+    }
+  };
   const collect = async (text: string, params: unknown[]) => {
-    for (const [id] of await timedRows(text, params, SEARCH_TIMEOUT_S)) ids.add(String(id));
+    for (const [id] of await withinTime(text, params)) ids.add(String(id));
   };
   const jobs: Promise<void>[] = [];
 
@@ -1506,7 +1520,7 @@ async function searchCatalogFulltext(tenantId: string, query: string, limit: num
   }
 
   await Promise.all(jobs);
-  if (ids.size === 0) return [];
+  if (ids.size === 0) return { hits: [], partial };
 
   // Adaylar eskisi gibi sıralanır: adla eşleşen kelime sayısı, fiyat, stok, ad.
   const namePatterns = tokens.map((t) => `%${stemToken(t)}%`);
@@ -1536,7 +1550,8 @@ async function searchCatalogFulltext(tenantId: string, query: string, limit: num
     .orderBy(sql`(${nameHits}) desc`, asc(products.price), desc(products.stockQty), asc(products.name))
     .limit(limit);
   const { sql: text, params } = select.toSQL();
-  return mapSearchRows(await timedRows(text, params, SEARCH_TIMEOUT_S));
+  const hits = mapSearchRows(await withinTime(text, params));
+  return { hits, partial };
 }
 
 async function buildCatalogSearch(tenantId: string, query: string, limit: number) {
