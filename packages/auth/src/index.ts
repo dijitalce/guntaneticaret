@@ -14,6 +14,7 @@ import {
   permissions as permissionTable,
 } from "@guntan/db";
 import type { AdminPermission } from "@guntan/types";
+import { createResetToken, resetTokenCustomerId, verifyResetToken } from "./reset-token";
 
 const SESSION_DAYS = 14;
 
@@ -160,6 +161,37 @@ export async function changeCustomerPassword(
       updatedAt: new Date(),
     })
     .where(eq(customers.id, customerId));
+  return true;
+}
+
+/** Hesap yoksa veya engelliyse null döner; çağıran her durumda aynı yanıtı vermeli. */
+export async function requestPasswordReset(email: string) {
+  const [user] = await db.select().from(customers).where(eq(customers.email, email.toLowerCase().trim())).limit(1);
+  if (!user) return null;
+  if ((await getCustomerMeta(user.id).catch(() => null))?.is_blocked) return null;
+  return { user, token: createResetToken(user.id, user.passwordHash) };
+}
+
+async function customerForResetToken(token: string) {
+  const id = resetTokenCustomerId(token);
+  if (!id) return null;
+  const [user] = await db.select().from(customers).where(eq(customers.id, id)).limit(1);
+  return user && verifyResetToken(token, user.passwordHash) ? user : null;
+}
+
+export async function isResetTokenValid(token: string) {
+  return Boolean(await customerForResetToken(token));
+}
+
+/** Şifreyi değiştirir ve açık tüm oturumları kapatır. */
+export async function resetCustomerPassword(token: string, newPassword: string) {
+  const user = await customerForResetToken(token);
+  if (!user) return false;
+  await db
+    .update(customers)
+    .set({ passwordHash: hashPassword(newPassword), updatedAt: new Date() })
+    .where(eq(customers.id, user.id));
+  await db.delete(customerSessions).where(eq(customerSessions.customerId, user.id));
   return true;
 }
 

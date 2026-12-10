@@ -45,7 +45,20 @@ function createPool(): mysql.Pool {
     console.warn("[db] next build — using in-memory stub pool (no MySQL connection)");
     return buildTimePool();
   }
-  return mysql.createPool(mysqlConnectOptions(connectionString));
+  const created = mysql.createPool(mysqlConnectOptions(connectionString));
+  const timeoutS = (globalThis as { __guntanStatementTimeoutS?: number }).__guntanStatementTimeoutS;
+  if (timeoutS && timeoutS > 0) {
+    // "connection" olayı geri çağrımlı (promise olmayan) bağlantı verir.
+    created.on("connection", (conn) => {
+      (conn as unknown as { query: (sql: string, cb: (err: unknown) => void) => void }).query(
+        `SET SESSION max_statement_time=${Math.floor(timeoutS)}`,
+        (err) => {
+          if (err) console.warn("[db] sorgu süre sınırı ayarlanamadı:", (err as Error).message);
+        },
+      );
+    });
+  }
+  return created;
 }
 
 export const pool = globalForDb.pool ?? createPool();

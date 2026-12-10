@@ -11,7 +11,7 @@ export default function Error({
     <main style={{ maxWidth: 520, margin: "4rem auto", padding: "0 1.25rem", fontFamily: "system-ui, sans-serif" }}>
       <h1 style={{ fontSize: "1.5rem", marginBottom: "0.75rem" }}>Bir hata oluştu</h1>
       <p style={{ color: "#555", lineHeight: 1.5 }}>
-        Sayfa yüklenirken sunucu hatası alındı. Veritabanı bağlantısı veya yapılandırma eksik olabilir.
+        Site şu an yoğun olabilir. Birkaç saniye sonra tekrar deneyin.
       </p>
       {error.digest ? (
         <p style={{ color: "#888", fontSize: "0.85rem" }}>Digest: {error.digest}</p>

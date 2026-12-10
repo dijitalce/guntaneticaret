@@ -9,7 +9,7 @@ import { AccountAuthForms } from "../../src/account-auth";
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ hata?: string; kayit?: string; ok?: string }>;
+  searchParams: Promise<{ hata?: string; kayit?: string; ok?: string; sifre?: string }>;
 }) {
   const sp = await searchParams;
   const tenant = await getTenant();
@@ -21,6 +21,11 @@ export default async function AccountPage({
         <nav className="breadcrumb">
           <Link href="/">Ana Sayfa</Link> › Hesabım
         </nav>
+        {sp.sifre === "1" && (
+          <p className="account-alert is-ok" role="status">
+            Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.
+          </p>
+        )}
         {sp.hata === "1" && (
           <p className="account-alert is-bad" role="alert">
             E-posta veya şifre hatalı. Tekrar deneyin.

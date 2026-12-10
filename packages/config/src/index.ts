@@ -6,6 +6,8 @@ export const RESERVED_PATH_SLUGS = [
   "odeme",
   "tahsilat",
   "hesabim",
+  "sifremi-unuttum",
+  "sifre-sifirla",
   "arama",
   "kategori",
   "sayfa",

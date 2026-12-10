@@ -33,6 +33,7 @@ export function CategoryFilters({
         <div className="filter-group">
           <div className="filter-group-title">Üretici</div>
           <Link
+            rel="nofollow"
             className={`filter-link${!manufacturerSlug ? " is-active" : ""}`}
             href={href({ mfr: undefined, page: undefined })}
           >
@@ -40,6 +41,7 @@ export function CategoryFilters({
           </Link>
           {manufacturers.map((m) => (
             <Link
+            rel="nofollow"
               key={m.id}
               className={`filter-link${manufacturerSlug === m.slug ? " is-active" : ""}`}
               href={href({ mfr: m.slug, page: undefined })}
@@ -61,6 +63,7 @@ export function CategoryFilters({
         <div className="filter-group">
           <div className="filter-group-title">Araç markası</div>
           <Link
+            rel="nofollow"
             className={`filter-link${!brandSlug ? " is-active" : ""}`}
             href={href({ brand: undefined, model: undefined, page: undefined })}
           >
@@ -68,6 +71,7 @@ export function CategoryFilters({
           </Link>
           {brands.map((b) => (
             <Link
+            rel="nofollow"
               key={b.id}
               className={`filter-link${brandSlug === b.slug ? " is-active" : ""}`}
               href={href({ brand: b.slug, model: undefined, page: undefined })}

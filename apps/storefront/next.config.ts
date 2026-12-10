@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
   // ama @ioredis/commands gelmiyor. Paketi bundle'la; native olanları dışarıda bırak.
   serverExternalPackages: ["mysql2", "bullmq", "meilisearch", "saxes"],
   experimental: {
+    // Her ürün/filtre için .next/cache'e dosya yazılması diski dolduruyordu (ENOSPC); önbellek yalnızca bellekte.
+    isrFlushToDisk: false,
     staleTimes: {
       dynamic: 30,
       static: 180,

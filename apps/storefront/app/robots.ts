@@ -4,7 +4,8 @@ import { resolveTenantByHost } from "@guntan/tenant";
 import { tenantNoIndex } from "../src/seo";
 
 // Sepet/ödeme/hesap ve /yonetim engellenmez: Google noindex başlığını görebilsin diye taranabilir kalmalı.
-const PRIVATE_PATHS = ["/api/"];
+// Arama ve filtre/sıralama adresleri sınırsız sayıda kombinasyon üretir (zaten noindex); taranırsa sunucu çöker.
+const PRIVATE_PATHS = ["/api/", "/arama?", "/*?*brand=", "/*?*mfr=", "/*?*model=", "/*?*sort="];
 
 /** Yapay zekâ arama/asistan tarayıcıları: ürünlerin ChatGPT, Perplexity, Claude, Gemini, Copilot yanıtlarında yer alması için açık. */
 const AI_CRAWLERS = [

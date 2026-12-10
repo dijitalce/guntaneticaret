@@ -82,6 +82,9 @@ export function AccountAuthForms({
               Giriş yap
             </button>
             <p className="account-auth-switch muted">
+              <Link href="/sifremi-unuttum">Şifremi unuttum</Link>
+            </p>
+            <p className="account-auth-switch muted">
               Hesabınız yok mu?{" "}
               <button type="button" className="account-auth-text-btn" onClick={() => setTab("register")}>
                 Üye ol

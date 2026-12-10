@@ -148,6 +148,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="tr">
       <body style={cssVars(themeToCssVars(tenant.theme))}>
+        {/* Filtre/arama kontrolü çerezi (scripts/traffic-gate.mjs); ziyaretçi kontrol sayfasını görmez. */}
+        <script dangerouslySetInnerHTML={{ __html: 'document.cookie="gk=1; path=/; max-age=2592000; SameSite=Lax"' }} />
+        {/* Dosyası sunucuda olmayan ürün görseli kırık simge yerine yer tutucu gösterir. Görsellerden önce çalışmalı. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `addEventListener("error",function(e){var i=e.target;if(i&&i.tagName==="IMG"&&i.src.indexOf("/urun-gorsel/")>-1)i.src=${JSON.stringify(tenant.placeholderImageUrl ?? "/placeholder-product.jpg").replace(/</g, "\\u003c")}},true)`,
+          }}
+        />
         <a className="sr-only" href="#main">İçeriğe geç</a>
         {tenant.headerHtml ? <div className="site-custom-html" dangerouslySetInnerHTML={{ __html: tenant.headerHtml }} /> : null}
         <AnnouncementBar social={social} />

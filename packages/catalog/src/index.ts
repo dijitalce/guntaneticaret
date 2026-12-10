@@ -388,8 +388,12 @@ const listingInflight = new Map<string, Promise<ListingResult>>();
 const LISTING_MAX_CONCURRENT = Number(process.env.LISTING_MAX_CONCURRENT || 2);
 let listingActive = 0;
 const listingWaiters: Array<() => void> = [];
+/** Kuyruk doluysa istek 60 sn bekletilmek yerine hemen reddedilir; bellek şişip süreç çökmesin. */
+const LISTING_MAX_QUEUE = Number(process.env.LISTING_MAX_QUEUE || 20);
+const LISTING_MAX_PAGE = 500;
 async function withListingSlot<T>(fn: () => Promise<T>): Promise<T> {
   if (listingActive >= LISTING_MAX_CONCURRENT) {
+    if (listingWaiters.length >= LISTING_MAX_QUEUE) throw new Error("Site şu an yoğun: listeleme kuyruğu dolu");
     await new Promise<void>((resolve) => listingWaiters.push(resolve));
   } else {
     listingActive += 1;
@@ -444,6 +448,10 @@ function loadListing(key: string, query: ListingQuery): Promise<ListingResult> {
 }
 
 export async function listProducts(query: ListingQuery) {
+  // Çok derin sayfalar yalnızca tarayıcı botlarından gelir ve OFFSET ile yüz binlerce satır tarar.
+  if ((query.page ?? 1) > LISTING_MAX_PAGE) {
+    return { items: [], total: 0, page: query.page!, pageSize: LISTING_PAGE_SIZE };
+  }
   const key = listingCacheKey(query);
   const hit = listingMem.get(key);
   const now = Date.now();
@@ -481,6 +489,21 @@ async function listProductsUncached(query: ListingQuery) {
   const useFitments = Boolean(query.brandId || query.modelId || query.engineId);
   const useCategories = Boolean(categoryIds?.length) && !useFitments;
 
+  // Küçük kategoride stok/fiyat indeksini baştan taramak yüz binlerce satır okur (özellikle eşleşme azsa);
+  // kategorideki ürünlerden başlayıp yalnızca onları sıralamak çok daha ucuz.
+  const categoryTotal = categoryIds?.length
+    ? (await readFacetSnapshot<CategoryFacetSnapshot>(categoryFacetKey(query.tenantId, query.categoryId!)))?.payload
+        .productTotal
+    : undefined;
+  const driveFromCategories =
+    typeof categoryTotal === "number" && categoryTotal > 0 && categoryTotal <= LISTING_FIT_DRIVE_MAX;
+  const categoryIdSource = () =>
+    db
+      .selectDistinct({ productId: productCategories.productId })
+      .from(productCategories)
+      .where(inArray(productCategories.categoryId, categoryIds!))
+      .as("listing_cat_ids");
+
   if (useFitments) {
     // Büyük eşleşme (marka 1M+ ürün): stock indeksi + LIMIT ile EXISTS ucuz; küçük eşleşmede ise
     // indeksi baştan taramak yerine eşleşen ürünlerden başlayıp yalnızca onları sıralamak çok daha hızlı.
@@ -498,7 +521,7 @@ async function listProductsUncached(query: ListingQuery) {
     const driveFromFitments =
       typeof brandSnapTotal === "number" && brandSnapTotal > 0 && brandSnapTotal <= LISTING_FIT_DRIVE_MAX;
 
-    if (categoryIds?.length) {
+    if (categoryIds?.length && !(driveFromCategories && !driveFromFitments)) {
       conditions.push(sql`exists (
         select 1 from product_categories pc
         where pc.product_id = ${products.id}
@@ -532,37 +555,48 @@ async function listProductsUncached(query: ListingQuery) {
         .limit(LISTING_PAGE_SIZE)
         .offset(offset);
     } else {
-      rows = await db
-        .select(listingSelect)
-        .from(products)
-        .leftJoin(manufacturers, eq(products.manufacturerId, manufacturers.id))
-        .where(
-          and(
-            ...conditions,
-            sql`exists (
-              select 1 from product_fitments pf
-              where pf.product_id = ${products.id}
-                ${query.brandId ? sql`and pf.vehicle_brand_id = ${query.brandId}` : sql``}
-                ${query.modelId ? sql`and pf.vehicle_model_id = ${query.modelId}` : sql``}
-                ${query.engineId ? sql`and pf.vehicle_engine_id = ${query.engineId}` : sql``}
-            )`,
-          ),
-        )
-        .orderBy(order)
-        .limit(LISTING_PAGE_SIZE)
-        .offset(offset);
+      const fitExists = sql`exists (
+        select 1 from product_fitments pf
+        where pf.product_id = ${products.id}
+          ${query.brandId ? sql`and pf.vehicle_brand_id = ${query.brandId}` : sql``}
+          ${query.modelId ? sql`and pf.vehicle_model_id = ${query.modelId}` : sql``}
+          ${query.engineId ? sql`and pf.vehicle_engine_id = ${query.engineId}` : sql``}
+      )`;
+      if (driveFromCategories) {
+        const catIds = categoryIdSource();
+        rows = await db
+          .select(listingSelect)
+          .from(catIds)
+          .innerJoin(products, eq(products.id, catIds.productId))
+          .leftJoin(manufacturers, eq(products.manufacturerId, manufacturers.id))
+          .where(and(...conditions, fitExists))
+          .orderBy(order)
+          .limit(LISTING_PAGE_SIZE)
+          .offset(offset);
+      } else {
+        rows = await db
+          .select(listingSelect)
+          .from(products)
+          .leftJoin(manufacturers, eq(products.manufacturerId, manufacturers.id))
+          .where(and(...conditions, fitExists))
+          .orderBy(order)
+          .limit(LISTING_PAGE_SIZE)
+          .offset(offset);
+      }
     }
 
     return attachListingExtras(rows, resolveListingTotal(snapTotal, offset, rows.length, LISTING_PAGE_SIZE), page);
   }
 
   if (useCategories) {
-    // products + EXISTS(category): parent kategoride GROUP BY / DISTINCT yok.
-    conditions.push(sql`exists (
-      select 1 from product_categories pc
-      where pc.product_id = ${products.id}
-        and pc.category_id in (${sql.join(categoryIds!.map((id) => sql`${id}`), sql`, `)})
-    )`);
+    // Büyük kategori: products + EXISTS(category), GROUP BY / DISTINCT yok.
+    if (!driveFromCategories) {
+      conditions.push(sql`exists (
+        select 1 from product_categories pc
+        where pc.product_id = ${products.id}
+          and pc.category_id in (${sql.join(categoryIds!.map((id) => sql`${id}`), sql`, `)})
+      )`);
+    }
     const whereClause = and(...conditions);
     const canUseCatSnap =
       Boolean(query.categoryId) &&
@@ -570,19 +604,30 @@ async function listProductsUncached(query: ListingQuery) {
       !query.inStock &&
       query.minPrice == null &&
       query.maxPrice == null;
-    const catSnapTotal = canUseCatSnap
-      ? (await readFacetSnapshot<CategoryFacetSnapshot>(categoryFacetKey(query.tenantId, query.categoryId!)))?.payload
-          .productTotal
-      : undefined;
+    const catSnapTotal = canUseCatSnap ? categoryTotal : undefined;
 
-    const pageRows = await db
-      .select(listingSelect)
-      .from(products)
-      .leftJoin(manufacturers, eq(products.manufacturerId, manufacturers.id))
-      .where(whereClause)
-      .orderBy(order)
-      .limit(LISTING_PAGE_SIZE)
-      .offset(offset);
+    let pageRows;
+    if (driveFromCategories) {
+      const catIds = categoryIdSource();
+      pageRows = await db
+        .select(listingSelect)
+        .from(catIds)
+        .innerJoin(products, eq(products.id, catIds.productId))
+        .leftJoin(manufacturers, eq(products.manufacturerId, manufacturers.id))
+        .where(whereClause)
+        .orderBy(order)
+        .limit(LISTING_PAGE_SIZE)
+        .offset(offset);
+    } else {
+      pageRows = await db
+        .select(listingSelect)
+        .from(products)
+        .leftJoin(manufacturers, eq(products.manufacturerId, manufacturers.id))
+        .where(whereClause)
+        .orderBy(order)
+        .limit(LISTING_PAGE_SIZE)
+        .offset(offset);
+    }
 
     return attachListingExtras(
       pageRows,
@@ -1295,6 +1340,7 @@ const SEARCH_TIMEOUT_S = 4;
 const LEGACY_SEARCH_TIMEOUT_S = 20;
 const SEARCH_CANDIDATES = 300;
 const SEARCH_MAX_CONCURRENT = 2;
+const SEARCH_MAX_QUEUE = 10;
 /** Tam metin tablosu yoksa her aramada yeniden denenmez. */
 let fulltextUnavailableUntil = 0;
 const SEARCH_CACHE_TTL_MS = 10 * 60_000;
@@ -1305,6 +1351,9 @@ let searchRunning = 0;
 const searchWaiters: Array<() => void> = [];
 
 async function withSearchSlot<T>(fn: () => Promise<T>): Promise<T> {
+  if (searchRunning >= SEARCH_MAX_CONCURRENT && searchWaiters.length >= SEARCH_MAX_QUEUE) {
+    throw new Error("Site şu an yoğun: arama kuyruğu dolu");
+  }
   if (searchRunning >= SEARCH_MAX_CONCURRENT) await new Promise<void>((resolve) => searchWaiters.push(resolve));
   searchRunning += 1;
   try {

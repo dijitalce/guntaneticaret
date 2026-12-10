@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { needsChallenge, sendChallenge } from "./traffic-gate.mjs";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import http from "node:http";
@@ -1015,7 +1016,8 @@ function isPrivatePath(urlPath) {
     path.startsWith("/favoriler") ||
     path.startsWith("/giris") ||
     path.startsWith("/kayit") ||
-    path.startsWith("/cikis")
+    path.startsWith("/cikis") ||
+    path.startsWith("/sifre")
   );
 }
 
@@ -1030,7 +1032,7 @@ function enableSharedHtmlCache(req, res) {
     path === "/sitemap.xml" || path.startsWith("/sitemaps/") || path.startsWith("/feeds/") || path === "/robots.txt";
   const cacheValue = machineReadable
     ? "public, s-maxage=3600, stale-while-revalidate=86400"
-    : "public, s-maxage=60, stale-while-revalidate=300";
+    : "public, s-maxage=900, stale-while-revalidate=3600";
   const origSetHeader = res.setHeader.bind(res);
   const origWriteHead = res.writeHead.bind(res);
 
@@ -2111,6 +2113,12 @@ async function routeRequest(req, res) {
   // Host rewrite yok — tenant Host ile çözülür; izinli değilse 301.
   if (maybeHostRedirect(req, res, pathOnly)) return;
 
+  // Çerezsiz bot istekleri pahalı filtre/arama sorgularına ulaşmasın (traffic-gate.mjs).
+  if (process.env.BOT_CHALLENGE !== "0" && !isAdminHost(req.headers.host) && needsChallenge(req.method, req.url ?? "/", req.headers.cookie, req.headers["user-agent"])) {
+    sendChallenge(res);
+    return;
+  }
+
   // Proxy / lazy self-boot (Next henüz yokken).
   if (useStandbyProxy && !sfHandler) {
     const lock = readLockState();
@@ -2233,6 +2241,9 @@ async function routeRequest(req, res) {
   enableSharedHtmlCache(req, res);
   return sfHandler(req, res, parsedUrl);
 }
+
+// Web sürecindeki hiçbir sorgu sonsuza kadar sürmesin (packages/db client.ts). Ayrı süreçteki senkron/cron etkilenmez.
+globalThis.__guntanStatementTimeoutS = Number(process.env.WEB_STATEMENT_TIMEOUT_S ?? "60");
 
 const server = createServer((req, res) => {
   requestsTotal += 1;

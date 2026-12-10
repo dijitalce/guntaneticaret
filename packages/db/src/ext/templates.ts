@@ -150,6 +150,17 @@ export const TEMPLATES: TemplateDef[] = [
     smsBody: "{{site_name}}: {{order_no}} iade talebiniz hakkinda e-posta gonderdik.",
   },
   {
+    key: "customer_password_reset",
+    group: "customer",
+    label: "Şifre sıfırlama",
+    description: "Müşteri 'Şifremi unuttum' dediğinde gönderilir.",
+    email: true,
+    sms: false,
+    subject: "Şifre sıfırlama bağlantınız",
+    body: `<h2>Şifrenizi sıfırlayın</h2><p>Merhaba {{customer_name}}, yeni şifre belirlemek için aşağıdaki düğmeye tıklayın. Bağlantı 1 saat geçerlidir.</p><p><a class="btn" href="{{reset_url}}">Yeni şifre belirle</a></p><p>Bu isteği siz yapmadıysanız bu iletiyi yok sayabilirsiniz; şifreniz değişmez.</p>`,
+    smsBody: "{{site_name}}: Sifre sifirlama baglantiniz {{reset_url}}",
+  },
+  {
     key: "customer_welcome",
     group: "customer",
     label: "Hesap oluşturuldu",
