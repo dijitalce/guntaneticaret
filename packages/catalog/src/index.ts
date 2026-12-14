@@ -1280,6 +1280,25 @@ export function oemSearchKeys(query: string): string[] {
   return [...keys].slice(0, 8);
 }
 
+/**
+ * Bitişik yazılan parça numarası ("BK216D315BA") ürün adında boşluklu durabilir ("BK21 6D315 BA").
+ * Sorgu numaraya benziyorsa bitişik hali ve adda aday bulmaya yarayan ilk grup olasılıkları döner.
+ */
+export function compactCodeSearch(query: string): { code: string; words: string[] } | null {
+  const chunks = query.split(/[\s,;/|._-]+/).filter(Boolean);
+  if (!chunks.every((c) => /^[a-zA-Z0-9]+$/.test(c) && (c.length <= 3 || /\d/.test(c)))) return null;
+  const code = chunks.join("").toUpperCase();
+  if (code.length < 8 || code.length > 24 || code.replace(/\D/g, "").length < 4) return null;
+  // Mercedes'te baştaki tek harf ayrı yazılır ("A 000 420 17 20").
+  const starts = /^[A-Z]\d/.test(code) ? [0, 1] : [0];
+  const words = new Set<string>([code]);
+  for (const from of starts) for (let len = 3; len <= 6; len += 1) words.add(code.slice(from, from + len));
+  return { code, words: [...words] };
+}
+
+/** Ürün adı, ayraçları atılmış halde (compactCodeSearch ile karşılaştırmak için). */
+const compactName = (column: string) => `replace(replace(replace(replace(${column}, ' ', ''), '-', ''), '.', ''), '/', '')`;
+
 const CONSONANT_END = /[bcçdfgğhjklmnprsştvyzqwx]$/;
 
 /**
@@ -1519,6 +1538,18 @@ async function searchCatalogFulltext(tenantId: string, query: string, limit: num
     );
   }
 
+  // 5. Adda boşluklu yazılmış numara, bitişik arandığında.
+  const compact = compactCodeSearch(query);
+  if (compact) {
+    jobs.push(
+      collect(
+        `select product_id from product_search
+          where match(name, sku) against(? in boolean mode) and ${compactName("name")} like ? limit 50`,
+        [compact.words.join(" "), `%${compact.code}%`],
+      ),
+    );
+  }
+
   await Promise.all(jobs);
   if (ids.size === 0) return { hits: [], partial };
 
@@ -1571,6 +1602,10 @@ async function buildCatalogSearch(tenantId: string, query: string, limit: number
             and po.normalized in (${sql.join(oemKeys.map((k) => sql`${k}`), sql`, `)})
         )`
       : sql`false`;
+  const compact = compactCodeSearch(query);
+  const matchCompactName = compact
+    ? sql`${sql.raw(compactName("products.name"))} like ${`%${compact.code}%`}`
+    : sql`false`;
 
   // Her kelime (sıra önemsiz) ad/SKU'da geçmeli ya da ürünün uyumlu olduğu
   // araç markası/modeli veya üretici markası olmalı. Başbuğ adlarında model,
@@ -1620,7 +1655,7 @@ async function buildCatalogSearch(tenantId: string, query: string, limit: number
       and(
         sellableSql(),
         tenantVisibleSql(tenantId, seesAll),
-        or(and(...tokenConds), eq(products.sku, query), matchOem),
+        or(and(...tokenConds), eq(products.sku, query), matchOem, matchCompactName),
       ),
     )
     .orderBy(

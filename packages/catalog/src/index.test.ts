@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCardFitments, oemSearchKeys, productImageUrl, stemToken } from "./index";
+import { compactCodeSearch, formatCardFitments, oemSearchKeys, productImageUrl, stemToken } from "./index";
 
 describe("stemToken", () => {
   it("strips common Turkish suffixes", () => {
@@ -70,5 +70,22 @@ describe("oemSearchKeys", () => {
   it("handles a single number and ignores short words", () => {
     expect(oemSearchKeys("32296297")).toEqual(["32296297"]);
     expect(oemSearchKeys("fren")).toEqual([]);
+  });
+});
+
+describe("compactCodeSearch", () => {
+  it("offers the first group of a number typed without spaces", () => {
+    const r = compactCodeSearch("bk216d315ba");
+    expect(r?.code).toBe("BK216D315BA");
+    expect(r?.words).toContain("BK21");
+  });
+  it("handles partly spaced numbers and a leading Mercedes letter", () => {
+    expect(compactCodeSearch("BK21 6D315BA")?.code).toBe("BK216D315BA");
+    expect(compactCodeSearch("A0004201720")?.words).toContain("000");
+  });
+  it("ignores ordinary searches", () => {
+    expect(compactCodeSearch("fren balatası")).toBeNull();
+    expect(compactCodeSearch("golf 2012 1.6")).toBeNull();
+    expect(compactCodeSearch("BK21")).toBeNull();
   });
 });
