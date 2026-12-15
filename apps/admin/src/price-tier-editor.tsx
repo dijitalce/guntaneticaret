@@ -78,6 +78,28 @@ export function PriceTierEditor({
       return [...rs.slice(0, -1), { ...last, below: String(newBound), key: ++seq }, { key: ++seq, below: "", percent: last.percent, selected: false }];
     });
 
+  /** Satırın aralığını ortadan ikiye böler: yeni satır öne eklenir, ikisi de aynı marjla başlar. */
+  const splitPoint = (i: number): number | null => {
+    const from = i === 0 ? 0 : num(rows[i - 1]!.below);
+    if (!Number.isFinite(from)) return null;
+    const last = i === rows.length - 1;
+    if (last) return from > 0 ? round2(from * 2) : 1000;
+    const to = num(rows[i]!.below);
+    if (!Number.isFinite(to) || to <= from) return null;
+    const mid = (from + to) / 2;
+    const nice = to - from >= 200 ? Math.round(mid / 100) * 100 : round2(mid);
+    return nice > from && nice < to ? nice : null;
+  };
+
+  const splitRow = (key: number) =>
+    setRows((rs) => {
+      if (rs.length >= 12) return rs;
+      const i = rs.findIndex((r) => r.key === key);
+      const point = splitPoint(i);
+      if (i < 0 || point == null) return rs;
+      return [...rs.slice(0, i), { key: ++seq, below: String(point), percent: rs[i]!.percent, selected: false }, ...rs.slice(i)];
+    });
+
   const removeRow = (key: number) => setRows((rs) => (rs.length <= 1 ? rs : rs.filter((r) => r.key !== key)));
 
   return (
@@ -198,7 +220,17 @@ export function PriceTierEditor({
                       : "—"}
                   </td>
                   <td className="num">{boundsSame && counts[i] != null ? counts[i]!.toLocaleString("tr-TR") : "—"}</td>
-                  <td>
+                  <td style={{ whiteSpace: "nowrap" }}>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => splitRow(r.key)}
+                      disabled={rows.length >= 12 || splitPoint(i) == null}
+                      aria-label={`${i + 1}. dilimi ikiye böl`}
+                      title="Aralığı ikiye böl"
+                    >
+                      Böl
+                    </button>
                     <button
                       type="button"
                       className="btn btn-ghost btn-sm"
