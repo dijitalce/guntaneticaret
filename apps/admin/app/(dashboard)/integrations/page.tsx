@@ -213,7 +213,6 @@ export default async function IntegrationsPage({ searchParams }: { searchParams:
           description="Ürünlerinizi alışveriş platformlarına ve yapay zekâ asistanlarına otomatik gönderin"
           active={on(feeds)}
           total={6}
-          extra={<Toggle name="feedAllProducts" defaultChecked={social.feedAllProducts === "1"} label="Stokta olmayanları da ekle" hint="Tüm ürün beslemelerine uygulanır. Kapalıyken yalnızca stoktaki ürünler gönderilir." />}
         >
           <Item title="Google Merchant Center" subtitle="Google Alışveriş ve Performance Max" logo="M" connected={feeds.merchant} onLabel="Yayında" offLabel="Kapalı">
             <Toggle name="merchantFeed" defaultChecked={feeds.merchant} label="Merchant beslemesini yayınla" />

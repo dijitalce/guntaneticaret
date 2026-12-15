@@ -152,7 +152,7 @@ export default async function DashboardPage() {
     { href: "/orders?status=paid", label: "Hazırlanacak", hint: "Ödemesi alınmış siparişler", n: toPrepare, dot: "is-info" },
     { href: "/orders?status=preparing", label: "Kargoya verilecek", hint: "Hazırlığı süren siparişler", n: toShip, dot: "is-violet" },
     { href: "/orders?status=shipped", label: "Kargoda", hint: "Teslim bekleniyor", n: inTransit, dot: "" },
-    { href: "/catalog/products?status=stoksuz", label: "Stoksuz ürün", hint: "Vitrinde tükendi görünür", n: Number(p?.oos ?? 0), dot: "is-bad" },
+    { href: "/catalog/products?status=stoksuz", label: "Stoksuz ürün", hint: "Tedarikçide stok 0; vitrinde yine Stokta görünür", n: Number(p?.oos ?? 0), dot: "is-bad" },
   ];
 
   return (

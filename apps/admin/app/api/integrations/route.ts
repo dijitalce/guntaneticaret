@@ -43,7 +43,6 @@ export async function POST(request: Request) {
     tiktokFeed: form.get("tiktokFeed") === "1" ? "1" : "",
     pinterestFeed: form.get("pinterestFeed") === "1" ? "1" : "",
     bingFeed: form.get("bingFeed") === "1" ? "1" : "",
-    feedAllProducts: form.get("feedAllProducts") === "1" ? "1" : "",
     googleVerification: verification,
     bingVerification: bing,
     metaDomainVerification: metaCode(form, "metaDomainVerification"),

@@ -112,7 +112,8 @@ export async function productFeedResponse(kind: FeedKind) {
   const social = await getTenantSocialFresh(tenant.tenant.id, (tenant.social ?? {}) as Record<string, string>);
   if (social[FEED_FLAG[kind]] !== "1") return new Response("Bu besleme panelden etkinleştirilmemiş.", { status: 404 });
   const jsonl = kind === "chatgpt";
-  const inStockOnly = social.feedAllProducts !== "1";
+  // Stoksuz satış: tedarikçide stok 0 görünen ürünler de beslemelerde yer alır.
+  const inStockOnly = false;
   const host = await requestHost();
   const base = `https://${host.split(":")[0]}`;
   const seesAll = await tenantSeesAllCatalog(tenant.tenant.id);

@@ -35,7 +35,7 @@ function itemXml(p: ExportProduct, base: string) {
     compare > price ? `<liste_fiyati para_birimi="TRY">${compare.toFixed(2)}</liste_fiyati>` : "",
     `<kdv_orani>${Number(p.vat_rate)}</kdv_orani>`,
     `<stok>${p.stock}</stok>`,
-    `<durum>${p.stock > 0 ? "stokta" : "tukendi"}</durum>`,
+    `<durum>stokta</durum>`,
     tag("url", `${base}/urun/${p.slug}`),
     p.images.length ? `<gorseller>${p.images.map((u) => `<gorsel>${xml(absolute(u, base))}</gorsel>`).join("")}</gorseller>` : "",
     p.oems.length ? `<oem_kodlari>${p.oems.map((o) => `<oem>${xml(o)}</oem>`).join("")}</oem_kodlari>` : "",
