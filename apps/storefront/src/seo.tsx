@@ -1,13 +1,20 @@
-import { SEO_SOCIAL_KEYS, SOCIAL_LINKS, applySeoTitleTemplate, type TenantPublicConfig } from "@guntan/types";
+import { SEO_SOCIAL_KEYS, SOCIAL_LINKS, parseSisterSites, applySeoTitleTemplate, type TenantPublicConfig } from "@guntan/types";
 
 /** Sitenin başlık şablonunu ({page} | {siteName}) uygular. */
 export function pageTitle(tenant: TenantPublicConfig, page: string) {
   return applySeoTitleTemplate(tenant.seoTitleTemplate, page, tenant.siteName);
 }
 
+export function sisterSitesOf(tenant: TenantPublicConfig) {
+  return parseSisterSites(tenant.social?.[SEO_SOCIAL_KEYS.sisterSites], tenant.tenant.canonicalHost);
+}
+
 export function socialProfileUrls(tenant: TenantPublicConfig): string[] | undefined {
   const social = tenant.social ?? {};
-  const urls = SOCIAL_LINKS.map((s) => social[s.key]).filter((u): u is string => !!u && /^https?:\/\//i.test(u));
+  const urls = [
+    ...SOCIAL_LINKS.map((s) => social[s.key]).filter((u): u is string => !!u && /^https?:\/\//i.test(u)),
+    ...sisterSitesOf(tenant).map((x) => x.url),
+  ];
   return urls.length ? urls : undefined;
 }
 

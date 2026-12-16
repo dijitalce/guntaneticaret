@@ -5,7 +5,7 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import "./globals.css";
 import { tryGetTenant, themeToCssVars, allCatalogHref } from "../src/tenant";
-import { metadataBaseForHost, pageTitle, tenantNoIndex, tenantVerification } from "../src/seo";
+import { metadataBaseForHost, pageTitle, sisterSitesOf, tenantNoIndex, tenantVerification } from "../src/seo";
 import { Analytics, CustomScripts } from "../src/analytics";
 import { CookieConsent, CookieSettingsLink } from "../src/cookie-consent";
 import { VisitorTracker } from "../src/visitor-tracker";
@@ -142,6 +142,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const logoSrc = `${tenant.logoUrl ?? "/brand/logo.png"}?v=3`;
   const cardPayments = Boolean(garantiConfigFromEnv());
   const links = socialLinks(social);
+  const sisterSites = sisterSitesOf(tenant);
   const hasAnnouncement = announcementFromSocial(social).messages.length > 0;
   const sahibinden = links.find((l) => l.key === "sahibinden");
 
@@ -297,6 +298,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 </p>
               </div>
             </div>
+            {sisterSites.length ? (
+              <nav className="footer-sisters" aria-label="Diğer mağazalarımız" style={{ padding: "12px 0", fontSize: 13 }}>
+                <strong>Diğer mağazalarımız: </strong>
+                {sisterSites.map((x, i) => (
+                  <span key={x.url}>
+                    {i > 0 ? " · " : ""}
+                    <a href={x.url}>{x.name}</a>
+                  </span>
+                ))}
+              </nav>
+            ) : null}
             <div className="footer-bottom">
               <p className="footer-copy">© {new Date().getFullYear()} {tenant.siteName}</p>
               <PaymentMarks card={cardPayments} />

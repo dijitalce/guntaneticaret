@@ -6,6 +6,7 @@ import {
   CATALOG_RULE_KIND,
   DEFAULT_THEME_TOKENS,
   SEO_SOCIAL_KEYS,
+  parseSisterSites,
   SOCIAL_LINKS,
   VISIBILITY_MODE,
 } from "@guntan/types";
@@ -144,6 +145,14 @@ export function parseSeo(form: FormData): Result<{
     const h = text(form, SEO_SOCIAL_KEYS.twitterHandle).replace(/^https?:\/\/(www\.)?(x|twitter)\.com\//i, "").replace(/^@?/, "");
     if (h && !/^[A-Za-z0-9_]{1,15}$/.test(h)) return { ok: false, error: "X kullanıcı adı geçersiz." };
     social[SEO_SOCIAL_KEYS.twitterHandle] = h ? `@${h}` : "";
+  }
+  if (form.has(SEO_SOCIAL_KEYS.sisterSites)) {
+    const raw = text(form, SEO_SOCIAL_KEYS.sisterSites);
+    const lines = raw.split(/\r?\n/).filter((l) => l.trim());
+    if (parseSisterSites(raw).length !== lines.length) {
+      return { ok: false, error: "Kardeş mağazalar her satırda “Ad | https://alanadi.com” biçiminde ve tekrarsız olmalı." };
+    }
+    social[SEO_SOCIAL_KEYS.sisterSites] = parseSisterSites(raw).map((x) => `${x.name} | ${x.url}`).join("\n");
   }
   if (form.has("_seoFlags")) social[SEO_SOCIAL_KEYS.noindex] = form.get("noindex") === "on" ? "1" : "";
   return { ok: true, value: { settings, social } };

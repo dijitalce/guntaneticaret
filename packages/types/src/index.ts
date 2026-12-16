@@ -267,7 +267,33 @@ export const SEO_SOCIAL_KEYS = {
   pinterestVerification: "pinterestVerification",
   noindex: "noindex",
   twitterHandle: "twitterHandle",
+  /** Kardeş mağazalar: her satır "Ad | https://alanadi.com". */
+  sisterSites: "sisterSites",
 } as const;
+
+export type SisterSite = { name: string; url: string };
+
+/** social_json.sisterSites metnini ayrıştırır; geçersiz satırları ve kendi alan adını atar. */
+export function parseSisterSites(raw: string | null | undefined, ownHost?: string): SisterSite[] {
+  const own = ownHost?.toLowerCase().replace(/^www\./, "");
+  const out: SisterSite[] = [];
+  for (const line of (raw ?? "").split(/\r?\n/)) {
+    const [namePart, ...rest] = line.split("|");
+    const name = namePart?.trim();
+    const urlRaw = rest.join("|").trim();
+    if (!name || !/^https?:\/\//i.test(urlRaw)) continue;
+    try {
+      const u = new URL(urlRaw);
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      if (own && host === own) continue;
+      if (out.some((x) => new URL(x.url).hostname.replace(/^www\./, "") === host)) continue;
+      out.push({ name: name.slice(0, 80), url: u.origin });
+    } catch {
+      /* geçersiz adres */
+    }
+  }
+  return out;
+}
 
 /** tenant_settings.social_json içindeki satış anahtarları; anahtar yoksa site satışa açıktır. */
 export const SALES_SOCIAL_KEYS = {

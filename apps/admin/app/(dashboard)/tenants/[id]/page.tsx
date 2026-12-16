@@ -431,6 +431,20 @@ export default async function TenantEditPage({
                   />
                   <small className="field-hint">Paylaşım kartlarında “twitter:site” olarak kullanılır.</small>
                 </div>
+                <div className="field">
+                  <label htmlFor={SEO_SOCIAL_KEYS.sisterSites}>Kardeş mağazalar</label>
+                  <textarea
+                    className="input mono"
+                    id={SEO_SOCIAL_KEYS.sisterSites}
+                    name={SEO_SOCIAL_KEYS.sisterSites}
+                    rows={4}
+                    defaultValue={social[SEO_SOCIAL_KEYS.sisterSites] ?? ""}
+                    placeholder={"Japon grubu | https://japongrupotoyedekparca.com\nKore grubu | https://koregrupotoyedekparca.com"}
+                  />
+                  <small className="field-hint">
+                    Her satır “Ad | adres”. Footer’da küçük bir bağlantı bloğu, llms.txt’te “İlgili mağazalar” ve yapısal veride sameAs olarak yayınlanır. Sadece ilgili 3–4 mağazayı ekleyin; kendi alan adınız otomatik atlanır.
+                  </small>
+                </div>
               </div>
             </Panel>
             <Panel title="İndeksleme" padded>

@@ -2,7 +2,7 @@ import { latestBlogPosts, publishedBlogCategories } from "@guntan/db";
 import { tryGetTenant } from "../../src/tenant";
 import { cachedPopularCategories, cachedVisibleBrands } from "../../src/cached-catalog";
 import { sentenceCaseTr } from "../../src/format";
-import { absoluteUrl, tenantNoIndex } from "../../src/seo";
+import { absoluteUrl, sisterSitesOf, tenantNoIndex } from "../../src/seo";
 
 export const revalidate = 3600;
 
@@ -77,6 +77,10 @@ export async function GET() {
   }
   if (cats.length) {
     lines.push("## Kategoriler", "", ...cats.filter((c) => !c.parentId).map((c) => `- [${sentenceCaseTr(c.name)}](${url(`/kategori/${c.slug}`)})`), "");
+  }
+  const sisters = sisterSitesOf(tenant);
+  if (sisters.length) {
+    lines.push("## İlgili mağazalar", "", "Aynı işletmenin diğer araç grubu mağazaları:", ...sisters.map((x) => `- [${x.name}](${x.url})`), "");
   }
   if (brands.length) {
     lines.push("## Araç markaları", "", ...brands.map((b) => `- [${b.name}](${url(`/${b.slug}`)})`), "");
