@@ -241,3 +241,16 @@ Senkron cron'unda (veya `guntan-sync.env`): `GOMAXPROCS=3 UV_THREADPOOL_SIZE=4 V
 Uzun işler için süre sınırı (`OTOPARCASAN_MAX_MINUTES`, `OTOISMAIL_MAX_MINUTES`, `PARCATEDARIK_MAX_MINUTES`, varsayılan 14) VPS'te cron aralığına kadar yükseltilebilir.
 
 `deploy/vps/mysql.cnf` (16 GB RAM için buffer pool, günlük, yavaş sorgu logu) ve `deploy/vps/nginx.conf` (ürün görsellerini doğrudan diskten sunma, `_next/static` önbelleği, gzip) referans dosyalardır.
+
+## Harici ürün arama API'si (Sales On vb.)
+
+`GET /api/v1/products/search?q=...&limit=10` — salt okunur, yalnızca ürün arama (sipariş/müşteri verisi yok).
+`Authorization: Bearer <anahtar>` ister. `PRODUCT_API_KEYS` boşsa uç kapalıdır (404).
+
+1. Sunucuda anahtar üretin (sohbete/e-postaya yazmayın): `node scripts/gen-product-api-key.mjs`
+2. Çıkan **ÖZET**'i `.env` içine yazın: `PRODUCT_API_KEYS=<özet>`; **ANAHTAR**'ı entegrasyon komutuna `--api-token` ile verin.
+3. Entegrasyonun sunucu IP'sini öğrenip `PRODUCT_API_ALLOWED_IPS=1.2.3.4` yazın (virgülle birden çok). Boşsa IP kısıtı yok.
+4. İstek limiti: `PRODUCT_API_RATE_PER_MIN` (varsayılan 60, anahtar başına). Yanlış anahtar: IP başına dakikada 10.
+5. Yenileme: yeni anahtar üretin, özetini `PRODUCT_API_KEYS`'e virgülle ekleyin, entegrasyonu yeni anahtarla yeniden çalıştırın, sonra eski özeti silin.
+
+Not: IP kısıtı `cf-connecting-ip` / `x-real-ip` / `x-forwarded-for` başlığına bakar; uygulamaya yalnızca Cloudflare/nginx üzerinden erişildiğinden emin olun.
