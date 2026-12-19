@@ -959,7 +959,8 @@ export async function getProductBySlug(tenantId: string, slug: string) {
       .where(eq(productFitments.productId, row.product.id)),
   ]);
 
-  return { ...row, images, oems, categories: cats, fitments };
+  const visibleOems = oems.filter((o) => !isHiddenOwnCode(row.manufacturerName, row.product.sku, o.normalized));
+  return { ...row, images, oems: visibleOems, categories: cats, fitments };
 }
 
 export async function relatedProducts(tenantId: string, productId: string, modelId: string | undefined, limit = 8) {
@@ -1007,15 +1008,42 @@ export async function relatedProducts(tenantId: string, productId: string, model
 /** OEM numarası bu uzunluğun altındaysa (ör. "1234") farklı parçalarla çakışır; eşleştirmede kullanılmaz. */
 const MIN_OEM_MATCH_LENGTH = 5;
 
+/**
+ * Bu markaların kendi parça numarası vitrinde OEM diye gösterilmez: müşteri o kodla sanayi fiyatını
+ * karşılaştırıyor. Gerçek OEM numarası varsa o görünür; arama ve eşleştirme yine her numarayı kullanır.
+ */
+const HIDE_OWN_CODE_BRANDS = new Set(["KYB"]);
+
+function codeKey(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
+}
+
+/** Ürünün kendi stok kodu mu ("KYB 344811" → 344811 / KYB344811) ve marka gizleme listesinde mi. */
+export function isHiddenOwnCode(brand: string | null | undefined, sku: string, normalized: string): boolean {
+  if (!brand || !HIDE_OWN_CODE_BRANDS.has(brand.trim().toUpperCase())) return false;
+  const i = sku.indexOf(" ");
+  const part = i > 0 ? sku.slice(i + 1) : sku;
+  return normalized === codeKey(part) || normalized === codeKey(sku);
+}
+
 export async function oemsByProductIds(ids: string[]) {
   const byProduct = new Map<string, string[]>();
   if (ids.length === 0) return byProduct;
   const rows = await db
-    .select({ productId: productOems.productId, raw: productOems.raw, normalized: productOems.normalized })
+    .select({
+      productId: productOems.productId,
+      raw: productOems.raw,
+      normalized: productOems.normalized,
+      sku: products.sku,
+      brand: manufacturers.name,
+    })
     .from(productOems)
+    .innerJoin(products, eq(products.id, productOems.productId))
+    .leftJoin(manufacturers, eq(products.manufacturerId, manufacturers.id))
     .where(inArray(productOems.productId, ids));
   const seen = new Set<string>();
   for (const r of rows) {
+    if (isHiddenOwnCode(r.brand, r.sku, r.normalized)) continue;
     const key = `${r.productId}:${r.normalized}`;
     if (seen.has(key)) continue;
     seen.add(key);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCodeSearch, formatCardFitments, oemSearchKeys, productImageUrl, stemToken } from "./index";
+import { compactCodeSearch, formatCardFitments, isHiddenOwnCode, oemSearchKeys, productImageUrl, stemToken } from "./index";
 
 describe("stemToken", () => {
   it("strips common Turkish suffixes", () => {
@@ -87,5 +87,17 @@ describe("compactCodeSearch", () => {
     expect(compactCodeSearch("fren balatası")).toBeNull();
     expect(compactCodeSearch("golf 2012 1.6")).toBeNull();
     expect(compactCodeSearch("BK21")).toBeNull();
+  });
+});
+
+describe("isHiddenOwnCode", () => {
+  it("KYB'nin kendi parça numarasını gizler, gerçek OEM'i göstermez", () => {
+    expect(isHiddenOwnCode("KYB", "KYB 344811", "344811")).toBe(true);
+    expect(isHiddenOwnCode("kyb", "KYB 344811", "344811")).toBe(true);
+    expect(isHiddenOwnCode("KYB", "KYB 344811", "4853080501")).toBe(false);
+  });
+  it("diğer markalara dokunmaz", () => {
+    expect(isHiddenOwnCode("GVA", "GVA 3443210", "3443210")).toBe(false);
+    expect(isHiddenOwnCode(null, "X 12345", "12345")).toBe(false);
   });
 });
