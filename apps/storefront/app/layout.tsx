@@ -25,6 +25,7 @@ import { SEO_SOCIAL_KEYS, TENANT_STATUS, announcementFromSocial } from "@guntan/
 import { COMPANY_CONTACT } from "@guntan/db/content/contact";
 import { garantiConfigFromEnv } from "@guntan/ecommerce";
 import { PaymentMarks } from "../src/assurance";
+import { AgencyCredit } from "../src/agency-credit";
 import { AnnouncementBar, SocialGlyph, SocialIcons, socialLinks } from "../src/social-links";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -313,6 +314,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <p className="footer-copy">© {new Date().getFullYear()} {tenant.siteName}</p>
               <PaymentMarks card={cardPayments} />
             </div>
+            <AgencyCredit />
           </div>
         </footer>
         {tenant.footerHtml ? <div className="site-custom-html" dangerouslySetInnerHTML={{ __html: tenant.footerHtml }} /> : null}

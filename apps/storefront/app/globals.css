@@ -4046,6 +4046,7 @@ label.checkout-pay-method input { grid-row: span 2; align-self: start; margin-to
 }
 .footer-bottom .footer-copy { margin: 0; padding: 0; border: 0; }
 .footer-bottom .pay-marks { margin: 0; }
+.footer-credit { display: flex; justify-content: center; margin-top: 1.2rem; }
 
 .home-rail { margin-top: 2.2rem; }
 .rail-head {
