@@ -348,3 +348,17 @@ export const INDEXNOW_KEY = "006d2fa8ce30d901faa7ab569601e3de";
 export const TENANT_CONFIG_CACHE_TTL_SECONDS = 300;
 export const NAV_CACHE_TTL_SECONDS = 600;
 export * from "./seo-map";
+
+/** Bu tutar ve üzeri siparişlerde kargo ücretsizdir (gönderici öder); altında alıcı ödemeli gönderilir. */
+export const FREE_SHIPPING_THRESHOLD = 30_000;
+/** Kampanyanın başladığı an; önceki siparişler alıcı ödemeliydi. */
+export const FREE_SHIPPING_SINCE = new Date("2026-12-30T00:00:00+03:00");
+export const FREE_SHIPPING_NOTE = "30.000 TL üzeri alışverişlerde ücretsiz kargo";
+
+export function isFreeShipping(orderAmount: number): boolean {
+  return orderAmount >= FREE_SHIPPING_THRESHOLD;
+}
+
+export function shippingPayerLabel(orderAmount: number): string {
+  return isFreeShipping(orderAmount) ? "Ücretsiz" : "Alıcıya aittir";
+}

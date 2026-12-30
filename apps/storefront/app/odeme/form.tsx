@@ -1,5 +1,6 @@
 "use client";
 
+import { shippingPayerLabel } from "@guntan/types";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
@@ -163,7 +164,7 @@ export function CheckoutForm({
             )}
             <li>
               <span>Kargo</span>
-              <b>Alıcıya aittir</b>
+              <b>{shippingPayerLabel(subtotal - discount)}</b>
             </li>
           </ul>
         </details>
@@ -468,7 +469,7 @@ export function CheckoutForm({
           ) : null}
           <div>
             <dt>Kargo</dt>
-            <dd>Alıcıya aittir</dd>
+            <dd>{shippingPayerLabel(subtotal - discount)}</dd>
           </div>
           {installmentFee > 0 && (
             <div>

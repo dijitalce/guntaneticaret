@@ -1,3 +1,4 @@
+import { FREE_SHIPPING_NOTE } from "@guntan/types";
 import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -296,7 +297,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <h3>Alışveriş</h3>
                 <p>
                   {cardPayments ? "Kredi kartı (3D Secure, taksit) veya havale / EFT" : "Havale / EFT"} ile %100 güvenli ödeme.
-                  Stoktaki ürünler aynı gün Yurtiçi Kargo ile alıcı ödemeli gönderilir; 14 gün iade hakkı.
+                  Stoktaki ürünler aynı gün Yurtiçi Kargo ile gönderilir. {FREE_SHIPPING_NOTE}, altında alıcı ödemeli; 14 gün iade hakkı.
                 </p>
               </div>
             </div>

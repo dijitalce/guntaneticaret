@@ -1,3 +1,4 @@
+import { FREE_SHIPPING_NOTE, shippingPayerLabel } from "@guntan/types";
 import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
@@ -303,7 +304,7 @@ export default async function CartPage({
             </div>
             <div>
               <dt>Kargo (Yurtiçi Kargo)</dt>
-              <dd>Alıcıya aittir</dd>
+              <dd>{shippingPayerLabel(view.subtotal)}</dd>
             </div>
             <div className="is-vat">
               <dt>KDV hariç tutar</dt>
@@ -354,7 +355,7 @@ export default async function CartPage({
           <div className="return-terms">
             <ul>
               <li>Stoktaki tüm ürünler <strong>aynı gün</strong> kargoya verilir.</li>
-              <li>Gönderiler Yurtiçi Kargo ile alıcı ödemeli yapılır, kargo ücreti teslimatta alıcıya aittir{shipping?.estimatedDays ? `; tahmini teslimat ${shipping.estimatedDays}` : ""}.</li>
+              <li>Gönderiler Yurtiçi Kargo ile yapılır. {FREE_SHIPPING_NOTE}; bu tutarın altında alıcı ödemelidir, kargo ücreti teslimatta alıcıya aittir{shipping?.estimatedDays ? `; tahmini teslimat ${shipping.estimatedDays}` : ""}.</li>
               <li>Kargo takip numarası SMS ve e-posta ile iletilir.</li>
               <li>Parçalar orijinal ambalajında, faturalı olarak gönderilir.</li>
             </ul>

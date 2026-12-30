@@ -93,7 +93,8 @@ export function DistanceSalesContract() {
         yapılana ve değiştirilene kadar geçerlidir. Süreli olarak ilan edilen fiyatlar ise belirtilen süre sonuna
         kadar geçerlidir.
       </p>
-      <p>4.3. Ürün sevkiyat masrafı olan kargo ücreti ALICI tarafından ödenecektir.</p>
+      <p>4.3. Sipariş tutarı 30.000 TL ve üzerinde olan siparişlerde kargo ücreti SATICI tarafından karşılanır;
+        bu tutarın altındaki siparişlerde ürün sevkiyat masrafı olan kargo ücreti ALICI tarafından ödenecektir.</p>
 
       <h2>5. Genel hükümler</h2>
       <p>

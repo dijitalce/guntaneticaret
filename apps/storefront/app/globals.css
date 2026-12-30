@@ -589,6 +589,7 @@ body {
   height: 100%;
   line-height: 0;
 }
+.home-slide picture { display: block; width: 100%; height: 100%; }
 .home-slide img {
   width: 100%;
   height: 100%;
@@ -631,6 +632,9 @@ body {
   cursor: pointer;
 }
 .home-slider-dots button.is-active { width: 22px; background: #fff; }
+@media (max-width: 640px) {
+  .home-slider.has-mobile { aspect-ratio: 4 / 5; }
+}
 
 .home-banner-hero { padding: 1.15rem 0 0; }
 .home-finder { margin-top: 0.85rem; }

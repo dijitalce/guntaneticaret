@@ -100,9 +100,10 @@ export default async function HomePage() {
           <HomeSlider
             slides={sliderBanners.length ? sliderBanners.map((b) => ({ alt: b.title, href: b.href || "/arama", image: b.imageUrl })) : [
               {
-                alt: "Sitemizde gözükmeyen 2.000.000+ ürün — kredi kartına 12 taksit, 20.000+ üründe vade farksız 3 taksit.",
+                alt: "Aradığınız parçayı bulamadınız mı? Sitemizde listelenmeyen 2.000.000+ ürün için bize ulaşın. Kredi kartına 12 taksit, 20.000+ üründe vade farksız 3 taksit, 30.000 TL üzeri alışverişlerde ücretsiz kargo.",
                 href: "/arama",
-                image: "/slider/sitemizde-gozukmeyen-2-milyon-urun.webp",
+                image: "/slider/aradiginiz-parca-web.webp",
+                mobileImage: "/slider/aradiginiz-parca-mobil.webp",
               },
             ]}
           />

@@ -1,5 +1,6 @@
 "use client";
 
+import { shippingPayerLabel } from "@guntan/types";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useState } from "react";
@@ -234,7 +235,7 @@ export function CartShell({ placeholder }: { placeholder: string }) {
                     </div>
                     <div>
                       <dt>Kargo</dt>
-                      <dd>Alıcıya aittir</dd>
+                      <dd>{shippingPayerLabel(cart.subtotal)}</dd>
                     </div>
                     <div className="is-vat">
                       <dt>KDV (%{VAT_RATE})</dt>

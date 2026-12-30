@@ -8,6 +8,8 @@ type Slide = {
   alt: string;
   href: string;
   image: string;
+  /** Dar ekranda (640px altı) gösterilen dikey (4:5) görsel. */
+  mobileImage?: string;
 };
 
 export function HomeSlider({ slides }: { slides: Slide[] }) {
@@ -28,23 +30,31 @@ export function HomeSlider({ slides }: { slides: Slide[] }) {
   const slide = slides[i]!;
   return (
     <section
-      className="home-slider"
+      className={`home-slider${slide.mobileImage ? " has-mobile" : ""}`}
       aria-roledescription="carousel"
       aria-label="Kampanyalar"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <Link className="home-slide" href={slide.href} key={slide.image}>
-        <Image
-          src={slide.image}
-          alt={slide.alt}
-          width={1400}
-          height={599}
-          sizes="(max-width: 1400px) 100vw, 1400px"
-          // priority → Next otomatik preload ekler; unoptimized + srcset uyumsuzluğu
-          // veya hızlı slide değişiminde "preloaded but not used" uyarısı verir.
-          loading={i === 0 ? "eager" : "lazy"}
-        />
+        {slide.mobileImage ? (
+          // Ekran genişliğine göre iki ayrı tasarım; next/image tek kaynak verdiği için <picture>.
+          <picture>
+            <source media="(max-width: 640px)" srcSet={slide.mobileImage} width={1080} height={1350} />
+            <img src={slide.image} alt={slide.alt} width={1920} height={820} fetchPriority={i === 0 ? "high" : "auto"} />
+          </picture>
+        ) : (
+          <Image
+            src={slide.image}
+            alt={slide.alt}
+            width={1400}
+            height={599}
+            sizes="(max-width: 1400px) 100vw, 1400px"
+            // priority → Next otomatik preload ekler; unoptimized + srcset uyumsuzluğu
+            // veya hızlı slide değişiminde "preloaded but not used" uyarısı verir.
+            loading={i === 0 ? "eager" : "lazy"}
+          />
+        )}
       </Link>
       {single ? null : (
         <div className="home-slider-nav">

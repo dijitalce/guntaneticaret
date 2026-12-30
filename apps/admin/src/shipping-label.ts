@@ -1,3 +1,4 @@
+import { FREE_SHIPPING_SINCE, isFreeShipping } from "@guntan/types";
 import { inArray } from "drizzle-orm";
 import { db, escapeHtml, getShippingSettings, orderItems, orders, shipments, tenants } from "@guntan/db";
 import { code128Svg } from "./code128";
@@ -53,6 +54,7 @@ export async function renderShippingLabels(orderIds: string[]) {
   <div class="meta">
     <span>Sipariş: <b>${esc(o.orderNo)}</b></span>
     <span>Adet: <b>${pieces}</b></span>
+    <span>Kargo: <b>${new Date(o.createdAt) >= FREE_SHIPPING_SINCE && isFreeShipping(Number(o.subtotal) - Number(o.discountTotal)) ? "Gönderici ödemeli" : "Alıcı ödemeli"}</b></span>
     <span>${new Date(o.createdAt).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul" })}</span>
     ${settings.labelShowPrice ? `<span>Tutar: <b>${Number(o.grandTotal).toLocaleString("tr-TR", { style: "currency", currency: "TRY" })}</b></span>` : ""}
   </div>

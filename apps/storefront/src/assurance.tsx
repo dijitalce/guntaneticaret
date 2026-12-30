@@ -1,3 +1,4 @@
+import { FREE_SHIPPING_NOTE } from "@guntan/types";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -38,7 +39,7 @@ export function homeAssuranceItems(): Assurance[] {
 export function assuranceItems(opts: { card?: boolean; maxInstallments?: number } = {}): Assurance[] {
   const items: Assurance[] = [
     { key: "same-day", icon: <IconBolt />, title: "Aynı gün kargo", text: "Stoktaki tüm ürünler aynı gün kargoya verilir" },
-    { key: "carrier", icon: <IconTruck />, title: "Yurtiçi Kargo ile alıcı ödemeli gönderim", text: "Takip numarası SMS ve e-posta ile iletilir" },
+    { key: "carrier", icon: <IconTruck />, title: FREE_SHIPPING_NOTE, text: "Altında Yurtiçi Kargo ile alıcı ödemeli gönderim" },
     { key: "return", icon: <IconReturn />, title: "14 gün iade hakkı", text: "Teslimattan itibaren 14 gün içinde iade" },
     { key: "fit", icon: <IconCheckBadge />, title: "%100 uyumluluk garantisi", text: "Şasi numaranızla uyumu teyit ediyoruz; uymazsa iade" },
     {

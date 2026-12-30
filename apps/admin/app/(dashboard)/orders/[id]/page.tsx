@@ -1,3 +1,4 @@
+import { FREE_SHIPPING_SINCE, isFreeShipping } from "@guntan/types";
 import Link from "next/link";
 import { desc, eq, inArray } from "drizzle-orm";
 import { notFound } from "next/navigation";
@@ -389,7 +390,7 @@ export default async function OrderDetailPage({
                 </div>
                 <div>
                   <dt>Kargo</dt>
-                  <dd>{Number(order.shippingTotal) > 0 ? formatTry(order.shippingTotal) : "Alıcıya aittir"}</dd>
+                  <dd>{Number(order.shippingTotal) > 0 ? formatTry(order.shippingTotal) : new Date(order.createdAt) >= FREE_SHIPPING_SINCE && isFreeShipping(Number(order.subtotal) - Number(order.discountTotal)) ? "Ücretsiz (gönderici öder)" : "Alıcıya aittir"}</dd>
                 </div>
                 {Number(order.discountTotal) > 0 ? (
                   <div>
