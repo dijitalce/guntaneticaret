@@ -23,7 +23,9 @@ function resolveDir(folder: "vehicles" | "blog" = "vehicles"): string | null {
   if (process.env.PRODUCT_IMAGE_DIR) return join(dirname(process.env.PRODUCT_IMAGE_DIR), folder);
   let dir = process.cwd();
   for (let i = 0; i < 10; i++) {
-    if (existsSync(join(dir, "guntan-images", "files"))) return join(dir, "guntan-images", folder);
+    for (const base of [join(dir, "shared"), dir]) {
+      if (existsSync(join(base, "guntan-images", "files"))) return join(base, "guntan-images", folder);
+    }
     const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;

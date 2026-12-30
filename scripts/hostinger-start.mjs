@@ -2003,15 +2003,18 @@ const adminBuildReady = fs.existsSync(join(adminDir, ".next"));
 
 /**
  * Ürün görselleri deploy klasörü dışında tutulur (Hostinger deploy public_html'i sıfırlıyor).
- * Klasör guntan-sync.env ile aynı yerdeki guntan-images/files; uygulama kökünün üst dizinlerinde aranır.
+ * Klasör guntan-sync.env ile aynı yerdeki guntan-images/files; uygulama kökünde ve üst dizinlerinde aranır.
+ * VPS'te kalıcı veri <uygulama>/shared/ altındadır; her dizinde önce orası denenir.
  */
 let productImageDir = process.env.PRODUCT_IMAGE_DIR || null;
 function resolveProductImageDir() {
   if (productImageDir) return productImageDir;
-  let dir = dirname(root);
-  for (let i = 0; i < 8; i++) {
-    const candidate = join(dir, "guntan-images", "files");
-    if (fs.existsSync(candidate)) return (productImageDir = candidate);
+  let dir = root;
+  for (let i = 0; i < 9; i++) {
+    for (const base of [join(dir, "shared"), dir]) {
+      const candidate = join(base, "guntan-images", "files");
+      if (fs.existsSync(candidate)) return (productImageDir = candidate);
+    }
     const parent = dirname(dir);
     if (parent === dir) break;
     dir = parent;
