@@ -269,7 +269,7 @@ export default async function OrderDetailPage({
                 <form action={withBase(`/api/orders/${order.id}/ship`)} method="post" className="op-actions">
                   <div className="field">
                     <label htmlFor="carrier">Kargo firması</label>
-                    <input className="input" id="carrier" name="carrier" placeholder="Yurtiçi, MNG…" required defaultValue={shipments[0]?.carrier ?? ""} />
+                    <input className="input" id="carrier" name="carrier" placeholder="Yurtiçi, MNG…" required defaultValue={shipments[0]?.carrier ?? "Yurtiçi Kargo"} />
                   </div>
                   <div className="field">
                     <label htmlFor="trackingNo">Takip no</label>

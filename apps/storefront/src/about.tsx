@@ -34,9 +34,9 @@ export const ABOUT = {
 
 export const ABOUT_GALLERY = [
   {
-    src: "/about/aktan-oto-yedek-parca-dis-cephe.webp",
-    width: 900,
-    height: 1144,
+    src: "/about/aktan-oto-yedek-parca-magaza-girisi.webp",
+    width: 626,
+    height: 640,
     alt: "Aktan Oto Yedek Parça dükkanı dış cephe – İkitelli Bağcılar Güngören Sanayi Sitesi, İstanbul",
     caption: "Dükkanımızın girişi",
   },

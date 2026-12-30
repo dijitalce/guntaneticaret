@@ -302,7 +302,7 @@ export default async function CartPage({
               <dd>{money(view.subtotal)}</dd>
             </div>
             <div>
-              <dt>Kargo (Aras Kargo)</dt>
+              <dt>Kargo (Yurtiçi Kargo)</dt>
               <dd>Alıcıya aittir</dd>
             </div>
             <div className="is-vat">
@@ -354,7 +354,7 @@ export default async function CartPage({
           <div className="return-terms">
             <ul>
               <li>Stoktaki tüm ürünler <strong>aynı gün</strong> kargoya verilir.</li>
-              <li>Gönderiler Aras Kargo ile alıcı ödemeli yapılır, kargo ücreti teslimatta alıcıya aittir{shipping?.estimatedDays ? `; tahmini teslimat ${shipping.estimatedDays}` : ""}.</li>
+              <li>Gönderiler Yurtiçi Kargo ile alıcı ödemeli yapılır, kargo ücreti teslimatta alıcıya aittir{shipping?.estimatedDays ? `; tahmini teslimat ${shipping.estimatedDays}` : ""}.</li>
               <li>Kargo takip numarası SMS ve e-posta ile iletilir.</li>
               <li>Parçalar orijinal ambalajında, faturalı olarak gönderilir.</li>
             </ul>

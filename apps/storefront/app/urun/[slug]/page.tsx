@@ -188,7 +188,7 @@ export default async function ProductPage({
                 )}
                 <tr><th scope="row">Durum</th><td>Sıfır, orijinal ambalajında</td></tr>
                 <tr><th scope="row">Stok durumu</th><td className="is-ok">Stokta</td></tr>
-                <tr><th scope="row">Kargo</th><td>Aynı gün kargo · Aras Kargo</td></tr>
+                <tr><th scope="row">Kargo</th><td>Aynı gün kargo · Yurtiçi Kargo (alıcı ödemeli)</td></tr>
                 <tr><th scope="row">İade</th><td>Teslimattan itibaren 14 gün</td></tr>
               </tbody>
             </table>
@@ -429,7 +429,7 @@ export default async function ProductPage({
             <li>
               <IconBolt />
               <span>
-                <b>Aynı gün kargo</b> · stoktaki ürünler aynı gün Aras Kargo&apos;ya verilir
+                <b>Aynı gün kargo</b> · stoktaki ürünler aynı gün Yurtiçi Kargo&apos;ya verilir (alıcı ödemeli)
               </span>
             </li>
             <li>

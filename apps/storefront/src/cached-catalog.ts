@@ -15,6 +15,7 @@ import {
   listVisibleBrands,
   listVisibleGenerations,
   listVisibleModels,
+  mostViewedProducts,
   listingFacets,
   listingFacetsForCategory,
   relatedProducts,
@@ -195,7 +196,7 @@ export function cachedListingFacetsForCategory(tenantId: string, categoryId: str
 export const cachedFeaturedProducts = cache((tenantId: string, limit = 8) => {
   return unstable_cache(
     () => featuredProducts(tenantId, limit),
-    ["featured-fitv1", tenantId, String(limit)],
+    ["featured-img-v1", tenantId, String(limit)],
     { revalidate: NAV_CACHE_TTL_SECONDS },
   )();
 });
@@ -222,4 +223,20 @@ export function cachedAlternatives(tenantId: string, productId: string, limit = 
     ["product-alternatives-v1", tenantId, productId, String(limit)],
     { revalidate: PRODUCT_CACHE_TTL_SECONDS },
   )();
+}
+
+export const cachedMostViewedProducts = cache((tenantId: string) => {
+  return unstable_cache(
+    () => mostViewedProducts(tenantId, 32),
+    ["most-viewed-v1", tenantId],
+    { revalidate: 3600 },
+  )();
+});
+
+/** Listeden her gün (Türkiye saatiyle) farklı bir dilim; liste bitince başa döner. */
+export function dailySlice<T>(items: T[], size: number, now = Date.now()): T[] {
+  if (items.length <= size) return items;
+  const day = Math.floor((now + 3 * 3600_000) / 86_400_000);
+  const start = (day * size) % items.length;
+  return Array.from({ length: size }, (_, i) => items[(start + i) % items.length]!);
 }

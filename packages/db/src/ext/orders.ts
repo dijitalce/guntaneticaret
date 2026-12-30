@@ -108,6 +108,9 @@ function trackingUrl(carrier: string | null, trackingNo: string | null, siteUrl:
   if ((carrier ?? "").toLowerCase().includes("aras")) {
     return `https://kargotakip.araskargo.com.tr/mainpage.aspx?code=${encodeURIComponent(trackingNo)}`;
   }
+  if (/yurti[cç]i/i.test(carrier ?? "")) {
+    return `https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code=${encodeURIComponent(trackingNo)}`;
+  }
   return `${siteUrl}/hesabim/siparisler`;
 }
 

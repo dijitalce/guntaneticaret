@@ -103,7 +103,7 @@ export type ShippingSettings = {
 };
 
 export const DEFAULT_SHIPPING: ShippingSettings = {
-  defaultCarrier: "aras",
+  defaultCarrier: "manual",
   flatFee: 0,
   freeShippingThreshold: 0,
   defaultWeightKg: 1,

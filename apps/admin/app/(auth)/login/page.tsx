@@ -30,7 +30,7 @@ export default async function LoginPage({
               <IconCart /> Sipariş ve ödeme takibi
             </li>
             <li>
-              <IconTruck /> Aras Kargo entegrasyonu
+              <IconTruck /> Kargo takibi
             </li>
             <li>
               <IconRefresh /> Otomatik XML stok senkronu

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { cachedBanners, cachedFeaturedProducts, cachedPopularCategories, cachedVisibleBrands } from "../src/cached-catalog";
+import { cachedBanners, cachedFeaturedProducts, cachedMostViewedProducts, cachedPopularCategories, cachedVisibleBrands, dailySlice } from "../src/cached-catalog";
 import { getTenant } from "../src/tenant";
 import { ProductCard, cardOems } from "../src/product-card";
 import { HomeSlider } from "../src/home-slider";
@@ -56,9 +56,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function HomePage() {
   const tenant = await getTenant();
-  const [brands, featured, cats, bannerRows] = await Promise.all([
+  const [brands, featured, viewed, cats, bannerRows] = await Promise.all([
     cachedVisibleBrands(tenant.tenant.id),
     cachedFeaturedProducts(tenant.tenant.id, 8),
+    cachedMostViewedProducts(tenant.tenant.id),
     cachedPopularCategories(24),
     cachedBanners(tenant.tenant.id),
   ]);
@@ -66,7 +67,9 @@ export default async function HomePage() {
   const middleBanners = bannerRows.filter((b) => b.placement === "home_middle").slice(0, 3);
   const rootCats = cats.filter((c) => !c.parentId);
   const host = tenant.tenant.canonicalHost;
-  const [copy, oemBy] = await Promise.all([homeCopy(tenant), cardOems(featured.map((p) => p.id))]);
+  const featuredIds = new Set(featured.map((p) => p.id));
+  const searched = dailySlice(viewed.filter((p) => !featuredIds.has(p.id)), 8);
+  const [copy, oemBy] = await Promise.all([homeCopy(tenant), cardOems([...featured, ...searched].map((p) => p.id))]);
 
   return (
     <div className="container home">
@@ -191,6 +194,22 @@ export default async function HomePage() {
           />
         ))}
       </div>
+
+      {searched.length >= 4 ? (
+        <>
+          <div className="section-head">
+            <div>
+              <h2>En çok aranan parçalar</h2>
+              <p>Ziyaretçilerin en çok incelediği parçalardan, her gün yenilenen bir seçki</p>
+            </div>
+          </div>
+          <div className="product-grid">
+            {searched.map((p) => (
+              <ProductCard key={p.id} product={p} placeholder={tenant.placeholderImageUrl} oem={oemBy.get(p.id)} />
+            ))}
+          </div>
+        </>
+      ) : null}
 
       <HomeAbout tenant={tenant} />
 

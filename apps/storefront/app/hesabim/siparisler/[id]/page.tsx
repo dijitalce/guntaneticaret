@@ -10,6 +10,9 @@ import { VAT_RATE, vatBreakdown } from "../../../../src/vat";
 
 const SHIPMENT_STATUS: Record<string, string> = { pending: "Hazırlanıyor", shipped: "Kargoda", delivered: "Teslim edildi" };
 
+const yurticiTrackingUrl = (no: string) =>
+  `https://www.yurticikargo.com/tr/online-servisler/gonderi-sorgula?code=${encodeURIComponent(no)}`;
+
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const tenant = await getTenant();
@@ -140,10 +143,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               {ship.trackingNo ? (
                 <p>
                   Takip no: <strong>{ship.trackingNo}</strong>
-                  {ship.carrier === "Aras Kargo" && (
+                  {(ship.carrier === "Aras Kargo" || /yurti[cç]i/i.test(ship.carrier ?? "")) && (
                     <>
                       {" · "}
-                      <a href={arasTrackingUrl(ship.trackingNo)} target="_blank" rel="noreferrer">
+                      <a href={ship.carrier === "Aras Kargo" ? arasTrackingUrl(ship.trackingNo) : yurticiTrackingUrl(ship.trackingNo)} target="_blank" rel="noreferrer">
                         Kargom nerede?
                       </a>
                     </>

@@ -43,6 +43,13 @@ function tenantVisibleSql(tenantId: string, seesAll: boolean) {
   )`;
 }
 
+function hasImageSql() {
+  return sql`exists (
+    select 1 from product_images pimg
+    where pimg.product_id = ${products.id} and pimg.url <> ''
+  )`;
+}
+
 /** Yüklenen (data URI) logolar sorguda taşınmaz; vitrin rotasının adresi döner. */
 export const manufacturerLogoSql = sql<string | null>`case
   when ${manufacturers.logoUrl} like 'data:%' then concat('/uretici-logo/', ${manufacturers.slug}, '?v=', unix_timestamp(${manufacturers.updatedAt}))
@@ -1208,7 +1215,8 @@ const featuredInflight = new Map<string, Promise<string[]>>();
  * yenileme arka planda ve tek seferde yapılır.
  */
 async function featuredProductIds(tenantId: string, limit: number): Promise<string[]> {
-  const key = `featured:${tenantId}:${limit}`;
+  // "img": yalnızca görseli olan ürünler; eski (görselsiz olabilen) kayıt kullanılmasın.
+  const key = `featured-img:${tenantId}:${limit}`;
   const refresh = () => {
     const running = featuredInflight.get(key);
     if (running) return running;
@@ -1217,7 +1225,7 @@ async function featuredProductIds(tenantId: string, limit: number): Promise<stri
       const rows = await db
         .select({ id: products.id })
         .from(products)
-        .where(and(sellableSql(), tenantVisibleSql(tenantId, seesAll)))
+        .where(and(sellableSql(), hasImageSql(), tenantVisibleSql(tenantId, seesAll)))
         .orderBy(desc(products.stockQty), desc(products.updatedAt))
         .limit(limit);
       const ids = rows.map((r) => r.id);
@@ -1237,7 +1245,39 @@ async function featuredProductIds(tenantId: string, limit: number): Promise<stri
 }
 
 export async function featuredProducts(tenantId: string, limit = 8) {
-  const orderedIds = await featuredProductIds(tenantId, limit);
+  return cardProductsByIds(await featuredProductIds(tenantId, limit));
+}
+
+/**
+ * Son 30 günde en çok ziyaretçinin açtığı ürünler (görseli olanlar), ilgi sırasıyla.
+ * Ziyaretçi kaydı yalnızca analitik çerezine izin verenlerden gelir.
+ */
+export async function mostViewedProducts(tenantId: string, limit = 32) {
+  let paths: { path: string }[] = [];
+  try {
+    const [found] = await pool.query(
+      `select path from visitor_events
+        where tenant_id = ? and type = 'product' and path like '/urun/%' and created_at >= now() - interval 30 day
+        group by path order by count(distinct session_id) desc, path limit ?`,
+      [tenantId, limit * 2],
+    );
+    paths = found as { path: string }[];
+  } catch {
+    return [];
+  }
+  const slugs = paths.map((r) => decodeURIComponent(r.path.slice("/urun/".length).split(/[?#]/)[0]!)).filter(Boolean);
+  if (slugs.length === 0) return [];
+  const seesAll = await tenantSeesAllCatalog(tenantId);
+  const rows = await db
+    .select({ id: products.id, slug: products.slug })
+    .from(products)
+    .where(and(inArray(products.slug, slugs), sellableSql(), hasImageSql(), tenantVisibleSql(tenantId, seesAll)));
+  const idBySlug = new Map(rows.map((r) => [r.slug, r.id]));
+  const ids = slugs.map((slug) => idBySlug.get(slug)).filter((id): id is string => Boolean(id));
+  return cardProductsByIds(ids.slice(0, limit));
+}
+
+async function cardProductsByIds(orderedIds: string[]) {
   if (orderedIds.length === 0) return [];
   const found = await db
     .select({

@@ -40,7 +40,7 @@ export async function renderShippingLabels(orderIds: string[]) {
     return `<section class="label">
   <header>
     <div><small>GÖNDERİCİ</small><strong>${esc(sender)}</strong>${senderAddress ? `<span>${esc(senderAddress)}</span>` : ""}${settings.senderPhone ? `<span>${esc(settings.senderPhone)}</span>` : ""}</div>
-    <div class="carrier">${esc(shipment?.carrier || (settings.defaultCarrier === "aras" ? "Aras Kargo" : "Kargo"))}</div>
+    <div class="carrier">${esc(shipment?.carrier || (settings.defaultCarrier === "aras" ? "Aras Kargo" : "Yurtiçi Kargo"))}</div>
   </header>
   <div class="to">
     <small>ALICI</small>

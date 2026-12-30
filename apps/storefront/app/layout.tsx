@@ -26,6 +26,7 @@ import { COMPANY_CONTACT } from "@guntan/db/content/contact";
 import { garantiConfigFromEnv } from "@guntan/ecommerce";
 import { PaymentMarks } from "../src/assurance";
 import { AgencyCredit } from "../src/agency-credit";
+import { WhatsappWidget } from "../src/whatsapp-widget";
 import { AnnouncementBar, SocialGlyph, SocialIcons, socialLinks } from "../src/social-links";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -295,7 +296,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <h3>Alışveriş</h3>
                 <p>
                   {cardPayments ? "Kredi kartı (3D Secure, taksit) veya havale / EFT" : "Havale / EFT"} ile %100 güvenli ödeme.
-                  Stoktaki ürünler aynı gün Aras Kargo ile gönderilir; 14 gün iade hakkı.
+                  Stoktaki ürünler aynı gün Yurtiçi Kargo ile alıcı ödemeli gönderilir; 14 gün iade hakkı.
                 </p>
               </div>
             </div>
@@ -329,6 +330,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <VisitorTracker />
         {popup ? <MarketingPopup popup={popup} /> : null}
         {tenant.customScripts ? <CustomScripts html={tenant.customScripts} /> : null}
+        {tenant.whatsapp ? (
+          <WhatsappWidget whatsapp={tenant.whatsapp} name={tenant.siteName} avatarUrl={tenant.faviconUrl ?? "/favicon.png"} />
+        ) : null}
         <CookieConsent />
       </body>
     </html>

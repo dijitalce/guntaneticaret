@@ -127,7 +127,7 @@ export function productSeoParagraphs(input: ProductSeoInput & { cardPayments?: b
   }
 
   paragraphs.push(
-    `${title} stoklarımızda mevcuttur ve aynı gün Aras Kargo ile gönderilir. Fiyata KDV dahildir; ` +
+    `${title} stoklarımızda mevcuttur ve aynı gün Yurtiçi Kargo ile alıcı ödemeli gönderilir. Fiyata KDV dahildir; ` +
       `${input.cardPayments ? "kredi kartına taksit seçenekleriyle veya havale / EFT ile" : "havale / EFT ile"} %100 güvenli ödeme yapabilirsiniz. ` +
       `Teslimattan itibaren 14 gün içinde iade hakkınız bulunur.`,
   );
